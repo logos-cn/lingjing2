@@ -837,6 +837,21 @@ button {
   color: #5d5a66;
 }
 
+.auth-card .input,
+.auth-card .input:focus {
+  color: var(--paper-text);
+  border-color: rgba(100, 96, 120, 0.22);
+}
+
+.auth-card .input:focus {
+  border-color: rgba(107, 74, 240, 0.48);
+  box-shadow: 0 0 0 2px rgba(107, 74, 240, 0.12);
+}
+
+.auth-card .field label {
+  color: #4a4558;
+}
+
 .toast-stack {
   position: fixed;
   top: 24px;
