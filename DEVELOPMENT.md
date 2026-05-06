@@ -10,6 +10,7 @@
 
 | 时间 | 变更 |
 |------|------|
+| 2026-05-06 22:30 | **代码审查优化**：速率限制增加内存上限+窗口抖动 / SSE 增加心跳保活+错误处理 / AI Task Map 200 条上限 / 认证路由跳过速率限制 / Redis 错误日志改进 |
 | 2026-05-06 20:10 | 项目从服务器同步到本地，搭建开发环境（PG16 + Redis7），72 后端测试 + 9 前端测试通过 |
 | 2026-05-06 20:58 | 部署短板补齐：Nginx 配置入仓 + 数据库备份脚本 + Let's Encrypt HTTPS 脚本 + PM2 内存 512M→1G + DEPLOY.md 部署指南 |
 | 2026-05-06 20:50 | 更新 DEVELOPMENT.md v2026-05-06 版本记录 |
@@ -1082,3 +1083,57 @@ cd /home/devuser/Lingjing2.0/frontend && npm run test:e2e   # E2E（需先启动
 - 生产构建 `dist/` 产出后可直接 `node dist/server.js` 或 `pm2 start`
 - 新增 `entity-fingerprint.ts`：SimHash 64-bit 实体指纹，汉明距离 < 8 为近重复
 - 新增 `useMarkdownPaste.ts`：前端 Markdown 粘贴自动转换 composable
+
+---
+
+## 15. 代码审查与生产加固（2026-05-06）
+
+### 优化概述
+
+遍历全部源代码，针对 6 个核心模块进行了生产级加固，参考 Fastify/Node.js 社区最佳实践（参考源：Fastify 官方文档 v5、BullMQ 官方指南、OWASP Rate Limiting 最佳实践）。
+
+### 模块优化详情
+
+#### 1. 速率限制服务 (`rate-limit-service.ts`)
+- **问题**：内存 Map 无上限，高并发下可能 OOM；所有客户端窗口同时对时重置造成突发流量
+- **参考**：OWASP Rate Limiting 最佳实践 — jittered window
+- **改动**：
+  - 新增 `MAX_COUNTER_ENTRIES = 10_000` 硬上限，超限时驱逐最旧条目到 80%
+  - 新增 `jitteredResetAt()` 最多 10% 窗口随机抖动，避免客户端同步重置
+  - 新增 `evictIfNeeded()` 按 `resetAt` 时间排序逐出
+
+#### 2. SSE 流式传输 (`sse.ts`)
+- **问题**：无心跳保活，Nginx/ELB 代理可能在空闲时断开连接；write/end 无错误处理
+- **参考**：Fastify 官方 SSE 最佳实践 — heartbeat + X-Accel-Buffering
+- **改动**：
+  - 新增 `writeSseHeartbeat()` 导出函数，发送 SSE 注释行 `: heartbeat`
+  - `initSse` 增加 `X-Accel-Buffering: no` 头（禁用 Nginx 缓冲）和 `flushHeaders()`
+  - `writeSseEvent` / `closeSse` 增加 try/catch，客户端断开时静默忽略
+
+#### 3. AI 任务管理 (`ai-task-service.ts`)
+- **问题**：Task Map 无上限，可无限增长导致内存泄漏
+- **改动**：
+  - 新增 `MAX_TASKS = 200` 上限
+  - `registerExtractionTask` 超限时按 `updatedAt` 排序驱逐至 70%
+
+#### 4. Fastify 请求钩子 (`app.ts`)
+- **问题**：认证路由（登录/注册）也被速率限制，增加认证延迟
+- **改动**：
+  - `onRequest` 钩子对 `/api/auth/*` 路径跳过速率限制
+
+#### 5. Redis 连接服务 (`redis-service.ts`)
+- **问题**：Redis 错误静默吞没，调试困难
+- **改动**：
+  - `client.on('error')` 在非 test 环境输出 `console.warn` 紧凑日志
+
+#### 6. 架构审计（无代码改动）
+- **CSS 文件**：2143 行，经审计结构良好 — 重复选择器实为后代选择器和响应式覆盖，符合最佳实践
+- **Pinia Store**：Options API 风格，状态/action 分离清晰
+- **API 层**：标准 axios 封装，拦截器简洁
+- **Prompt 引擎**：管线清晰（macro → regex → squash），模块化良好
+- **提取服务**：Zod schema + 上下文感知匹配 + 消歧管线完整
+
+### 测试结果
+- 后端：13 测试文件 / 72 测试全部通过 ✅
+- 前端：3 测试文件 / 9 测试全部通过 ✅
+- 前后端构建无错误 ✅

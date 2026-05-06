@@ -31,8 +31,12 @@ export async function getRedis() {
     maxRetriesPerRequest: null,
     lazyConnect: true,
   })
-  client.on('error', () => {
+  client.on('error', (err: Error) => {
     // Redis is optional in local/test environments. Connection failures are handled by returning null.
+    // Silently ignore in test; log a compact warning in other environments.
+    if (appConfig.nodeEnv !== 'test') {
+      console.warn(`[redis] connection error: ${err.message}`)
+    }
   })
 
   try {

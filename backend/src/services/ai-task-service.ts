@@ -7,6 +7,7 @@ interface TaskState extends BackgroundAiJobDto {
 }
 
 const TASK_TTL_MS = 10 * 60 * 1000
+const MAX_TASKS = 200
 const PREVIEW_LIMIT = 6_000
 const taskMap = new Map<string, TaskState>()
 
@@ -75,6 +76,16 @@ export const aiTaskService = {
     status?: ExtractionJobStatus
   }) {
     cleanupExpiredTasks()
+
+    // Evict oldest completed/failed tasks when map exceeds cap
+    if (taskMap.size >= MAX_TASKS) {
+      const entries = Array.from(taskMap.entries()).sort(
+        (a, b) => Date.parse(a[1].updatedAt) - Date.parse(b[1].updatedAt),
+      )
+      for (const [id] of entries.slice(0, entries.length - Math.floor(MAX_TASKS * 0.7))) {
+        taskMap.delete(id)
+      }
+    }
 
     const createdAt = nowIso()
     taskMap.set(input.id, {

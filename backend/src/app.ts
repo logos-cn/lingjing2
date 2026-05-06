@@ -30,7 +30,12 @@ export async function createApp() {
   }
 
   app.addHook('onRequest', async (request, reply) => {
-    if (!request.url.startsWith('/api/') || request.url === '/health') {
+    // Skip rate limiting for health checks, auth routes, and static assets
+    if (
+      !request.url.startsWith('/api/') ||
+      request.url === '/health' ||
+      request.url.startsWith('/api/auth/')
+    ) {
       return
     }
 
