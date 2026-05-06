@@ -173,13 +173,7 @@
           <div class="chapter-assistant-panel__header">
             <div>
               <strong>AI 助手</strong>
-              <p>
-                {{
-                  chapterStore.activeChapter
-                    ? `围绕《${chapterStore.activeChapter.title}》提问、要续写思路，或者让助手帮你梳理当前段落。`
-                    : '先在左侧选择章节，再向助手提问。'
-                }}
-              </p>
+              <p>{{ assistantHeaderText }}</p>
             </div>
             <div class="chapter-assistant-panel__top-actions">
               <button class="btn btn-ghost btn-sm" type="button" :disabled="aiBusy" @click="clearAssistantConversation">清空</button>
@@ -187,8 +181,52 @@
             </div>
           </div>
 
+          <!-- 上下文模式切换 -->
+          <div class="chapter-assistant-panel__mode-bar">
+            <button
+              class="btn btn-ghost btn-sm"
+              :class="{ 'is-active': chatContextMode === 'current' }"
+              :disabled="aiBusy"
+              @click="chatContextMode = 'current'"
+            >📖 当前章节</button>
+            <button
+              class="btn btn-ghost btn-sm"
+              :class="{ 'is-active': chatContextMode === 'full' }"
+              :disabled="aiBusy"
+              @click="chatContextMode = 'full'"
+            >📚 全书</button>
+            <button
+              class="btn btn-ghost btn-sm"
+              :class="{ 'is-active': chatContextMode === 'range' }"
+              :disabled="aiBusy"
+              @click="chatContextMode = 'range'"
+            >🔖 指定范围</button>
+          </div>
+
+          <div v-if="chatContextMode === 'range'" class="chapter-assistant-panel__range">
+            第
+            <input
+              v-model.number="chatRangeFrom"
+              class="input range-input"
+              type="number"
+              min="1"
+              :max="chapterList.length"
+              :disabled="aiBusy"
+            />
+            章 — 第
+            <input
+              v-model.number="chatRangeTo"
+              class="input range-input"
+              type="number"
+              min="1"
+              :max="chapterList.length"
+              :disabled="aiBusy"
+            />
+            章
+          </div>
+
           <div class="chapter-assistant-panel__status" :class="{ 'is-busy': aiBusy }">
-            {{ aiBusy ? '助手正在思考中…' : chapterStore.activeChapter ? '助手已就绪。' : '未选择章节。' }}
+            {{ statusText }}
           </div>
 
           <pre class="code-block chapter-assistant-panel__response">{{ chatResponse || '在这里输入问题后，助手会结合当前章节正文与剧情指导给出建议。' }}</pre>
@@ -247,6 +285,9 @@ const chapterSortDirection = ref<'asc' | 'desc'>('asc')
 const assistantOpen = ref(false)
 const chatPrompt = ref('')
 const chatResponse = ref('')
+const chatContextMode = ref<'current' | 'full' | 'range'>('current')
+const chatRangeFrom = ref(1)
+const chatRangeTo = ref(1)
 const aiBusy = ref(false)
 const selectionState = reactive({
   from: 0,
@@ -283,6 +324,27 @@ const showBlankEditorGuidance = computed(
 const displayedChapters = computed(() =>
   chapterSortDirection.value === 'asc' ? chapterStore.chapters : [...chapterStore.chapters].reverse(),
 )
+
+const chapterList = computed(() => chapterStore.chapters)
+
+const assistantHeaderText = computed(() => {
+  if (chatContextMode.value === 'full') {
+    return novelStore.currentNovel ? `对《${novelStore.currentNovel.title}》全书提问，或者要创作建议。` : '先打开一部小说。'
+  }
+  if (chatContextMode.value === 'range') {
+    return `对第 ${chatRangeFrom.value} — ${chatRangeTo.value} 章提问。`
+  }
+  return chapterStore.activeChapter
+    ? `围绕《${chapterStore.activeChapter.title}》提问、要续写思路，或者让助手帮你梳理当前段落。`
+    : '先在左侧选择章节，再向助手提问。'
+})
+
+const statusText = computed(() => {
+  if (aiBusy.value) return '助手正在思考中…'
+  if (chatContextMode.value === 'full' && novelStore.currentNovel) return '助手已就绪，可讨论全书。'
+  if (chatContextMode.value === 'range') return `助手已就绪，关注第 ${chatRangeFrom.value} — ${chatRangeTo.value} 章。`
+  return chapterStore.activeChapter ? '助手已就绪。' : '未选择章节。'
+})
 
 async function loadWorkspace() {
   const novelId = route.params.id as string
@@ -730,33 +792,52 @@ async function runAi(action: 'generate-chapter' | 'continue-writing' | 'rewrite-
 
 async function runChatAssist() {
   assistantOpen.value = true
-  if (!chapterStore.activeChapter) {
+  const mode = chatContextMode.value
+
+  // Validate context mode
+  if (mode === 'current' && !chapterStore.activeChapter) {
     uiStore.pushToast({ tone: 'warning', title: '请先选择一个章节' })
     return
   }
+  if (mode === 'range' && (chatRangeFrom.value < 1 || chatRangeTo.value < chatRangeFrom.value)) {
+    uiStore.pushToast({ tone: 'warning', title: '请设置有效的章节范围' })
+    return
+  }
   if (!chatPrompt.value.trim()) return
+
   chatResponse.value = ''
   aiBusy.value = true
+
+  const chapterTitle = mode === 'full'
+    ? `《${novelStore.currentNovel?.title ?? ''}》全书`
+    : mode === 'range'
+      ? `第 ${chatRangeFrom.value} — ${chatRangeTo.value} 章`
+      : chapterStore.activeChapter?.title ?? ''
+
   const taskId = backgroundAiStore.startLocalTask({
     kind: 'chat-assist',
     novelId: route.params.id as string,
     novelTitle: novelStore.currentNovel?.title ?? '',
-    chapterId: chapterStore.activeChapter.id,
-    chapterTitle: chapterStore.activeChapter.title,
+    chapterId: mode === 'current' ? (chapterStore.activeChapter?.id ?? '') : '',
+    chapterTitle,
   })
   backgroundAiStore.setPanelOpen(true)
 
-  if (!helperRuntime.value) {
-    await syncActivePreset().catch(() => null)
-  }
+  // Don't load preset for pure chat
   const activeHelperRuntime = helperRuntime.value
-  await activeHelperRuntime?.startGeneration({
-    action: 'chat-assist',
-    novelTitle: novelStore.currentNovel?.title ?? '',
-    novelDescription: novelStore.currentNovel?.description ?? '',
-    chapterTitle: chapterStore.activeChapter.title,
-    plotDirective: editorStore.plotDirective,
-  })
+  if (activeHelperRuntime) {
+    await activeHelperRuntime.startGeneration({
+      action: 'chat-assist',
+      novelTitle: novelStore.currentNovel?.title ?? '',
+      novelDescription: novelStore.currentNovel?.description ?? '',
+      chapterTitle,
+      plotDirective: '',
+    })
+  }
+
+  const endpoint = mode === 'current'
+    ? `/api/novels/${route.params.id as string}/chapters/${chapterStore.activeChapter?.id ?? ''}/chat-assist`
+    : `/api/novels/${route.params.id as string}/chat-assist`
 
   try {
     consumeHelperDiagnostics(activeHelperRuntime, taskId)
@@ -766,11 +847,15 @@ async function runChatAssist() {
       AiStreamDonePayload,
       { message: string }
     >(
-      `/api/novels/${route.params.id as string}/chapters/${chapterStore.activeChapter.id}/chat-assist`,
+      endpoint,
       {
         userMessage: chatPrompt.value,
         currentContent: editorRef.value?.getPlainText() ?? '',
         currentContentHtml: editorStore.content,
+        contextMode: mode,
+        chapterRange: mode === 'range'
+          ? { from: chatRangeFrom.value, to: chatRangeTo.value }
+          : undefined,
       },
       {
         async onToken(payload) {

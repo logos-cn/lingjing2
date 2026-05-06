@@ -277,10 +277,26 @@ export const aiProviderService = {
       throw new AppError('小说不存在', 404, 'NOVEL_NOT_FOUND')
     }
 
-    const chapter = await chapterService.getById(input.chapterId)
-    if (chapter.novel_id !== input.novelId) {
-      throw new AppError('章节不属于该小说', 400, 'CHAPTER_NOVEL_MISMATCH')
+    const isNovelChat = input.contextMode === 'full' || input.contextMode === 'range'
+    let chapter = null
+    if (!isNovelChat || input.chapterId) {
+      chapter = await chapterService.getById(input.chapterId)
+      if (chapter.novel_id !== input.novelId) {
+        throw new AppError('章节不属于该小说', 400, 'CHAPTER_NOVEL_MISMATCH')
+      }
     }
+    // For novel-level chat without a chapter, use the first chapter as context anchor
+    if (!chapter) {
+      const allChapters = await listChaptersByNovel(novel.id)
+      if (allChapters.length > 0) {
+        chapter = allChapters.sort((a, b) => a.order_index - b.order_index)[0]!
+      }
+      // Still no chapter means empty novel with no chapters
+      if (!chapter) {
+        throw new AppError('小说还没有章节', 400, 'NOVEL_HAS_NO_CHAPTERS')
+      }
+    }
+    const safeChapter = chapter
 
     const [chapters, worldEntries, characters, events, presetDto] = await Promise.all([
       listChaptersByNovel(novel.id),
@@ -292,27 +308,53 @@ export const aiProviderService = {
         : Promise.resolve(null),
     ])
 
-    const previousChapters = chapters
-      .filter((item) => item.order_index < chapter.order_index)
-      .map((item) => ({
-        id: item.id,
-        novelId: item.novel_id,
-        orderIndex: item.order_index,
-        title: item.title,
-        content: htmlToPlainText(item.content),
-        plotDirective: item.plot_directive,
-        wordCount: item.word_count,
-        status: item.status,
-        generationLog: item.generation_log,
-        createdAt: item.created_at.toISOString(),
-        updatedAt: item.updated_at.toISOString(),
-      }))
+    const orderedChapters = [...chapters].sort((a, b) => a.order_index - b.order_index)
+    const previousChapters = isNovelChat
+      ? []
+      : orderedChapters
+          .filter((item) => item.order_index < (chapter?.order_index ?? 0))
+          .map((item) => ({
+            id: item.id,
+            novelId: item.novel_id,
+            orderIndex: item.order_index,
+            title: item.title,
+            content: htmlToPlainText(item.content),
+            plotDirective: item.plot_directive,
+            wordCount: item.word_count,
+            status: item.status,
+            generationLog: item.generation_log,
+            createdAt: item.created_at.toISOString(),
+            updatedAt: item.updated_at.toISOString(),
+          }))
 
-    const chapterPlainContent = htmlToPlainText(chapter.content)
-    const currentPlainContent = htmlToPlainText(input.currentContent ?? chapter.content)
-    const currentRichContent = input.currentContentHtml ?? chapter.content
+    const chapterPlainContent = htmlToPlainText(safeChapter.content)
+    const currentPlainContent = htmlToPlainText(input.currentContent ?? safeChapter.content)
+    const currentRichContent = input.currentContentHtml ?? safeChapter.content
 
-    const prompt = assemblePrompt({
+    // For novel-level chat (full/range), build simple direct prompt instead of preset-based assembler
+    let prompt: ReturnType<typeof assemblePrompt>
+    if (isNovelChat) {
+      const rangeStart = input.chapterRange?.from ?? 1
+      const rangeEnd = input.chapterRange?.to ?? orderedChapters.length
+      const rangeChapters = orderedChapters.filter(
+        (_, idx) => idx + 1 >= rangeStart && idx + 1 <= rangeEnd,
+      )
+      const chaptersContext = rangeChapters
+        .map((c, i) => {
+          const contentSlice = htmlToPlainText(c.content).slice(0, 120)
+          return `第${i + 1}章《${c.title}》(${c.word_count ?? 0}字): ${contentSlice}...`
+        })
+        .join('\n')
+      prompt = {
+        messages: [
+          { role: 'system' as const, content: '你是灵境 AI 助手，为长篇小说《' + novel.title + '》的作者提供创作帮助。用中文友好地回答关于剧情、人物、写作技巧的任何问题。你是一个单纯的聊天助手，只回答问题，不主动创作正文。' },
+          { role: 'user' as const, content: `关注范围：第 ${rangeStart} — ${rangeEnd} 章，共 ${rangeChapters.length} 章。\n章节目录：\n${chaptersContext}\n\n我的问题：${input.userMessage ?? ''}` },
+        ],
+        modelParams: { temperature: 0.7, maxTokens: 2048 },
+        preset: { regexScripts: [], promptOrderEntries: [], promptMap: {}, promptOrder: [], modelParams: {}, lingjingContext: { sources: [] } } as any,
+      }
+    } else {
+      prompt = assemblePrompt({
       context: {
         novel: {
           id: novel.id,
@@ -328,17 +370,17 @@ export const aiProviderService = {
           updatedAt: novel.updated_at.toISOString(),
         },
         chapter: {
-          id: chapter.id,
-          novelId: chapter.novel_id,
-          orderIndex: chapter.order_index,
-          title: chapter.title,
+          id: safeChapter.id,
+          novelId: safeChapter.novel_id,
+          orderIndex: safeChapter.order_index,
+          title: safeChapter.title,
           content: chapterPlainContent,
-          plotDirective: chapter.plot_directive,
-          wordCount: chapter.word_count,
-          status: chapter.status,
-          generationLog: chapter.generation_log,
-          createdAt: chapter.created_at.toISOString(),
-          updatedAt: chapter.updated_at.toISOString(),
+          plotDirective: safeChapter.plot_directive,
+          wordCount: safeChapter.word_count,
+          status: safeChapter.status,
+          generationLog: safeChapter.generation_log,
+          createdAt: safeChapter.created_at.toISOString(),
+          updatedAt: safeChapter.updated_at.toISOString(),
         },
         previousChapters,
         worldEntries: worldEntries.map((item) => ({
@@ -399,6 +441,7 @@ export const aiProviderService = {
       action: input.action,
       userMessage: input.userMessage,
     })
+    }
     const helperRuntime = createTavernHelperRuntime({
       preset: prompt.preset,
       promptContext: {
@@ -416,17 +459,17 @@ export const aiProviderService = {
           updatedAt: novel.updated_at.toISOString(),
         },
         chapter: {
-          id: chapter.id,
-          novelId: chapter.novel_id,
-          orderIndex: chapter.order_index,
-          title: chapter.title,
+          id: safeChapter.id,
+          novelId: safeChapter.novel_id,
+          orderIndex: safeChapter.order_index,
+          title: safeChapter.title,
           content: chapterPlainContent,
-          plotDirective: chapter.plot_directive,
-          wordCount: chapter.word_count,
-          status: chapter.status,
-          generationLog: chapter.generation_log,
-          createdAt: chapter.created_at.toISOString(),
-          updatedAt: chapter.updated_at.toISOString(),
+          plotDirective: safeChapter.plot_directive,
+          wordCount: safeChapter.word_count,
+          status: safeChapter.status,
+          generationLog: safeChapter.generation_log,
+          createdAt: safeChapter.created_at.toISOString(),
+          updatedAt: safeChapter.updated_at.toISOString(),
         },
         previousChapters,
         worldEntries: worldEntries.map((item) => ({
@@ -526,8 +569,8 @@ export const aiProviderService = {
     let snapshotId: string | null = null
     if (!isPreview && input.action !== 'chat_assist' && chapterPlainContent.trim()) {
       const snapshot = await createSnapshot({
-        chapter_id: chapter.id,
-        content: chapter.content,
+        chapter_id: safeChapter.id,
+        content: safeChapter.content,
         trigger_type: 'before_ai_edit',
       })
       snapshotId = snapshot.id
@@ -549,7 +592,7 @@ export const aiProviderService = {
       }
 
       await helperRuntime.emit(helperRuntime.tavernEventTypes.GENERATION_STARTED, input.action, {}, false)
-      await helperRuntime.emit(helperRuntime.helperIframeEventTypes.GENERATION_STARTED, chapter.id)
+      await helperRuntime.emit(helperRuntime.helperIframeEventTypes.GENERATION_STARTED, safeChapter.id)
       const requestAttempts = [
         { disableThinking: true },
         { disableThinking: false },
@@ -587,7 +630,7 @@ export const aiProviderService = {
               fullText: rawOutputText,
               visibleText: outputText,
               reasoning: reasoningText,
-              generationId: chapter.id,
+              generationId: safeChapter.id,
             })
 
             if (diffPayload) {
@@ -648,7 +691,7 @@ export const aiProviderService = {
       text: outputText,
       rawText: rawOutputText,
       reasoning: reasoningText,
-      generationId: chapter.id,
+      generationId: safeChapter.id,
       action: input.action,
     }
     await helperRuntime.emit(helperRuntime.helperIframeEventTypes.STREAM_TOKEN_RECEIVED_FULLY, generationEndedPayload)
@@ -658,7 +701,7 @@ export const aiProviderService = {
 
     const finalContent = (() => {
       if (input.action === 'chat_assist') {
-        return chapter.content
+        return safeChapter.content
       }
 
       if (input.action === 'continue_writing') {
@@ -677,7 +720,7 @@ export const aiProviderService = {
     })()
 
     if (input.action !== 'chat_assist' && !(input.previewOnly && isSelectionAction(input.action))) {
-      await updateChapter(chapter.id, {
+      await updateChapter(safeChapter.id, {
         content: finalContent,
         word_count: countChineseWords(htmlToPlainText(finalContent)),
         status: 'draft',
@@ -704,7 +747,7 @@ export const aiProviderService = {
     await usageService.log({
       userId,
       novelId: novel.id,
-      chapterId: chapter.id,
+      chapterId: safeChapter.id,
       actionType: input.action,
       model: usage.model,
       inputTokens: usage.inputTokens,
@@ -716,16 +759,16 @@ export const aiProviderService = {
     })
     await usageService.releaseQuotaLock(quota._lockKey)
 
-    const baseOrder = await getNextMessageOrder(chapter.id)
+    const baseOrder = await getNextMessageOrder(safeChapter.id)
     await createChapterMessage({
-      chapter_id: chapter.id,
+      chapter_id: safeChapter.id,
       role: 'user',
       content: compatibleMessages[compatibleMessages.length - 1]?.content ?? input.userMessage ?? '',
       tokens_used: usage.inputTokens,
       order_index: baseOrder,
     })
     await createChapterMessage({
-      chapter_id: chapter.id,
+      chapter_id: safeChapter.id,
       role: 'assistant',
       content: outputText,
       reasoning: reasoningText || null,
@@ -734,7 +777,7 @@ export const aiProviderService = {
     })
 
     await callbacks.onDone({
-      chapterId: chapter.id,
+      chapterId: safeChapter.id,
       snapshotId,
       usage,
       helperDiagnostics,

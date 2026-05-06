@@ -37,6 +37,7 @@ export async function registerNovelRoutes(app: FastifyInstance) {
     authedApp.post('/api/novels/:novelId/chapters/:chapterId/expand-selection', aiController.expandSelection)
     authedApp.post('/api/novels/:novelId/chapters/:chapterId/polish-selection', aiController.polishSelection)
     authedApp.post('/api/novels/:novelId/chapters/:chapterId/chat-assist', aiController.chatAssist)
+    authedApp.post('/api/novels/:novelId/chat-assist', aiController.chatAssistNovel)
 
     authedApp.post('/api/novels/:novelId/worldbook', worldbookController.create)
     authedApp.get('/api/novels/:novelId/worldbook', worldbookController.list)

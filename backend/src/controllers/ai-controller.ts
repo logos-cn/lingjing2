@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { aiProviderService } from '../services/ai-provider-service.js'
 import { closeSse, initSse, writeSseEvent } from '../utils/sse.js'
+import type { AiGenerationRequest } from '../types/domain.js'
 
 const aiBodySchema = z.object({
   selection: z.string().optional(),
@@ -11,7 +12,12 @@ const aiBodySchema = z.object({
   currentContent: z.string().optional(),
   currentContentHtml: z.string().optional(),
   previewOnly: z.boolean().optional(),
+  contextMode: z.enum(['current', 'full', 'range']).optional(),
+  chapterRange: z.object({ from: z.number().int().min(1), to: z.number().int().min(1) }).optional(),
 })
+
+const chapterParamsSchema = z.object({ novelId: z.string().uuid(), chapterId: z.string().uuid() })
+const novelParamsSchema = z.object({ novelId: z.string().uuid() })
 
 async function streamAction(
   request: FastifyRequest,
@@ -24,7 +30,22 @@ async function streamAction(
     | 'polish_selection'
     | 'chat_assist',
 ) {
-  const params = z.object({ novelId: z.string().uuid(), chapterId: z.string().uuid() }).parse(request.params)
+  return streamActionImpl(request, reply, action, {})
+}
+
+async function streamActionNovelChat(request: FastifyRequest, reply: FastifyReply) {
+  return streamActionImpl(request, reply, 'chat_assist', { isNovelChat: true })
+}
+
+async function streamActionImpl(
+  request: FastifyRequest,
+  reply: FastifyReply,
+  action: string,
+  opts: { isNovelChat?: boolean },
+) {
+  const params = opts.isNovelChat
+    ? novelParamsSchema.parse(request.params)
+    : chapterParamsSchema.parse(request.params)
   const body = aiBodySchema.parse(request.body)
   const abortController = new AbortController()
   request.raw.on('close', () => abortController.abort())
@@ -36,15 +57,17 @@ async function streamAction(
       request.authUser.sub,
       request.authUser.username,
       {
-        action,
+        action: action as AiGenerationRequest['action'],
         novelId: params.novelId,
-        chapterId: params.chapterId,
+        chapterId: (params as { chapterId?: string }).chapterId ?? '',
         selection: body.selection,
         userMessage: body.userMessage,
         wordTarget: body.wordTarget,
         currentContent: body.currentContent,
         currentContentHtml: body.currentContentHtml,
         previewOnly: body.previewOnly,
+        contextMode: body.contextMode,
+        chapterRange: body.chapterRange,
       },
       abortController.signal,
       {
@@ -84,5 +107,8 @@ export const aiController = {
   },
   chatAssist(request: FastifyRequest, reply: FastifyReply) {
     return streamAction(request, reply, 'chat_assist')
+  },
+  chatAssistNovel(request: FastifyRequest, reply: FastifyReply) {
+    return streamActionNovelChat(request, reply)
   },
 }

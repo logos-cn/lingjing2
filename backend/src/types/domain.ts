@@ -405,6 +405,8 @@ export interface AiGenerationRequest {
   wordTarget?: number
   previewOnly?: boolean
   currentContentHtml?: string
+  contextMode?: 'current' | 'full' | 'range'
+  chapterRange?: { from: number; to: number }
 }
 
 export interface AiUsage {
