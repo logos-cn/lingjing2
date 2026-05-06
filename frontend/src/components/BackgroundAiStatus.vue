@@ -1,5 +1,12 @@
 <template>
-  <div v-if="authStore.isAuthenticated" class="ai-status-widget" :class="{ 'is-open': backgroundAiStore.panelOpen, 'has-active': backgroundAiStore.hasActiveJobs }" aria-live="polite">
+  <div
+    v-if="authStore.isAuthenticated"
+    class="ai-status-widget"
+    :class="{ 'is-open': backgroundAiStore.panelOpen, 'has-active': backgroundAiStore.hasActiveJobs, 'is-dragging': dragging }"
+    :style="positionStyle"
+    aria-live="polite"
+    @mousedown="onWidgetMouseDown"
+  >
     <button class="ai-status-toggle" type="button" @click="backgroundAiStore.togglePanel()">
       <div class="ai-status-toggle__copy">
         <strong>{{ backgroundAiStore.hasActiveJobs ? 'AI 正在后台工作' : 'AI 状态' }}</strong>
@@ -49,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 
 import { useAuthStore } from '../stores/auth'
 import { useBackgroundAiStore } from '../stores/background-ai'
@@ -59,6 +66,47 @@ const authStore = useAuthStore()
 const backgroundAiStore = useBackgroundAiStore()
 const expandedTaskIds = ref<string[]>([])
 const tasks = computed(() => backgroundAiStore.visibleTasks)
+
+// Drag support
+const dragOffset = reactive({ x: 0, y: 0 })
+const dragging = ref(false)
+const dragStart = reactive({ x: 0, y: 0 })
+
+const positionStyle = computed(() => {
+  if (dragOffset.x === 0 && dragOffset.y === 0) return undefined
+  return { transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)` }
+})
+
+function onWidgetMouseDown(event: MouseEvent) {
+  const target = event.target as HTMLElement
+  // Only drag from the toggle bar, not the panel itself
+  if (!target.closest('.ai-status-toggle')) return
+  dragging.value = true
+  dragStart.x = event.clientX - dragOffset.x
+  dragStart.y = event.clientY - dragOffset.y
+  event.preventDefault()
+}
+
+function onWidgetMouseMove(event: MouseEvent) {
+  if (!dragging.value) return
+  dragOffset.x = event.clientX - dragStart.x
+  dragOffset.y = event.clientY - dragStart.y
+}
+
+function onWidgetMouseUp() {
+  dragging.value = false
+}
+
+onMounted(() => {
+  document.addEventListener('mousemove', onWidgetMouseMove)
+  document.addEventListener('mouseup', onWidgetMouseUp)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('mousemove', onWidgetMouseMove)
+  document.removeEventListener('mouseup', onWidgetMouseUp)
+  backgroundAiStore.stopPolling()
+})
 
 const summaryText = computed(() => {
   if (backgroundAiStore.activeCount === 1) {
@@ -104,8 +152,4 @@ watch(
     expandedTaskIds.value = expandedTaskIds.value.filter((taskId) => tasks.value.some((task) => task.id === taskId))
   },
 )
-
-onBeforeUnmount(() => {
-  backgroundAiStore.stopPolling()
-})
 </script>

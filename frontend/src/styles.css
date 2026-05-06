@@ -292,6 +292,11 @@ button {
   z-index: 20;
 }
 
+.ai-status-widget.is-dragging {
+  opacity: 0.92;
+  z-index: 100;
+}
+
 .ai-status-toggle {
   width: 100%;
   padding: 14px 16px;
@@ -304,6 +309,11 @@ button {
   justify-content: space-between;
   gap: 12px;
   color: var(--text-primary);
+  cursor: grab;
+}
+
+.ai-status-toggle:active {
+  cursor: grabbing;
 }
 
 .ai-status-widget.has-active .ai-status-toggle {
@@ -466,18 +476,37 @@ button {
 }
 
 .topbar-user {
-  display: grid;
-  gap: 4px;
-  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 6px;
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 14px;
+  border-radius: 999px;
   border: 1px solid rgba(147, 142, 161, 0.16);
-  min-width: 140px;
 }
 
-.topbar-user span {
-  color: var(--text-secondary);
+.topbar-user__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6b4af0, #2d5bff);
+  color: #fff;
+  font-weight: 700;
   font-size: 13px;
+}
+
+.topbar-user__name {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.topbar-user__logout {
+  color: var(--text-secondary);
+  font-size: 12px;
 }
 
 .subnav {

@@ -63,6 +63,11 @@
           <NovelSectionNav v-if="activeNovelId" :novel-id="activeNovelId" />
         </div>
         <div class="topbar__actions">
+          <div class="topbar-user">
+            <span class="topbar-user__avatar">{{ (authStore.user?.username ?? '?').slice(0, 1).toUpperCase() }}</span>
+            <span class="topbar-user__name">{{ authStore.user?.username ?? '未知' }}</span>
+            <button class="btn btn-ghost btn-sm topbar-user__logout" @click="logout">退出</button>
+          </div>
           <BackgroundAiStatus />
         </div>
       </header>
