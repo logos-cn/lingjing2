@@ -1,13 +1,20 @@
 # 灵境 2.0 开发文档
 
-版本：2026-05-01
-状态：维护中
-说明：本文档以当前 `/home/devuser/Lingjing2.0` 代码库为准，供 Claude Code 新会话即刻上手。
+版本：2026-05-06
+状态：活跃开发中
+说明：本文档以当前代码库为准，供开发会话即刻上手。
+- **生产环境**：`112.124.59.54:/home/devuser/Lingjing2.0`（阿里云 ECS, Ubuntu 24.04）
+- **本地开发**：`/root/.openclaw/workspace/Lingjing2.0`
 
 ### 变更记录
 
 | 时间 | 变更 |
 |------|------|
+| 2026-05-06 20:10 | 项目从服务器同步到本地，搭建开发环境（PG16 + Redis7），72 后端测试 + 9 前端测试通过 |
+| 2026-05-06 20:30 | **P0** AI 抽取匹配升级：新增实体指纹（SimHash）+ 层次消歧 + 上下文评分 + 细粒度语义冲突检测 |
+| 2026-05-06 20:30 | **P1** 编辑器增强：代码块/下划线/高亮 + 7 条新快捷键 + Markdown 粘贴转换 + 富文本保真 |
+| 2026-05-06 20:30 | **P1** 管理后台报表：用量报表 API（hour/day/week/month）+ CSV 导出 + 统计摘要 + 前端柱状图 |
+| 2026-05-06 20:30 | **P1** 测试增强：新增 admin-routes.test.ts（9 测试）+ extraction-service.test.ts（8 测试） |
 | 2026-05-01 14:40 | 解压项目到 `/home/devuser/Lingjing2.0`，PM2 启动后端（端口 3000），健康检查通过 |
 | 2026-05-01 14:45 | 修复日志路径权限（`/var/log/lingjing` → `/home/devuser/.pm2/logs/`） |
 | 2026-05-01 14:50 | DEVELOPMENT.md 全面重写，新增快速上手/完整文件清单/数据库 Schema/全量路由表/环境变量参考/Store 速查/引擎管线/AI 凭证链/抽取流程/测试清单/开发路径 |
@@ -23,16 +30,36 @@
 
 ### 基础设施
 
+#### 本地开发环境
+
+PostgreSQL 16 + Redis 7 通过 apt 安装：
+```bash
+pg_isready && redis-cli ping   # 确认可用
+```
+
+#### 生产环境
+
 ```bash
 # 启动 PostgreSQL + Redis（如果没跑）
 docker compose -f /home/devuser/Lingjing2.0/docker-compose.yml up -d
-
-# 确认数据库可达
 pg_isready -h 127.0.0.1 -p 5432 -U postgres
 redis-cli ping
 ```
 
 ### 后端
+
+#### 本地开发
+
+```bash
+cd /root/.openclaw/workspace/Lingjing2.0/backend
+npm run build          # 先构建（dist/ 产出 JS 迁移文件）
+npm run dev            # tsx watch，端口 3000
+npm test               # 72 个测试
+```
+
+> **注意**：Knex 迁移需要编译后的 `.js` 文件（在 `dist/database/migrations/`）。开发模式下 `knex.ts` 已配置从 `dist/` 加载迁移。如遇迁移错误，先执行 `npm run build`。
+
+#### 生产环境
 
 后端已通过 PM2 运行在生产模式（`dist/server.js`），端口 3000。
 
@@ -51,24 +78,33 @@ PM2 配置文件：`/home/devuser/Lingjing2.0/ecosystem.config.cjs`
 
 ### 前端
 
-```bash
-# 开发模式（Vite，端口 5173，自动代理 /api 到 3000）：
-cd /home/devuser/Lingjing2.0/frontend && npm run dev
+#### 本地开发
 
-# 生产构建：
-cd /home/devuser/Lingjing2.0/frontend && npm run build   # 产出 dist/
+```bash
+cd /root/.openclaw/workspace/Lingjing2.0/frontend
+npm run dev            # Vite，端口 5173，自动代理 /api → 3000
+npm run test:unit      # 9 个测试
+npm run build          # 生产构建 → dist/
+```
+
+#### 生产环境
+
+```bash
+cd /home/devuser/Lingjing2.0/frontend
+npm run dev            # Vite，端口 5173
+npm run build          # 生产构建
 ```
 
 ### 根目录快捷命令
 
 ```bash
-cd /home/devuser/Lingjing2.0
+cd Lingjing2.0
 npm run dev:frontend        # 启动前端开发服务器
 npm run dev:backend         # 启动后端开发服务器
 npm run build:frontend      # 构建前端
 npm run build:backend       # 构建后端
-npm run test:backend        # 后端单元测试
-npm run test:frontend       # 前端单元测试
+npm run test:backend        # 后端单元测试（72 个）
+npm run test:frontend       # 前端单元测试（9 个）
 npm run test:e2e            # Playwright E2E
 npm run ci                  # 全量：测试 + 构建
 ```
@@ -183,8 +219,9 @@ Lingjing2.0/
 │     │  ├─ presets.ts                 # /api/presets/* (9 routes)
 │     │  ├─ novels.ts                  # /api/novels/* (48 routes, 含 AI/章节/角色/世界书/事件/抽取)
 │     │  └─ admin.ts                   # /api/admin/* (14 routes)
-│     ├─ services/                     # 21 个服务文件（业务逻辑层）
-│     │  ├─ admin-service.ts           # 用户管理/Key管理/用量/审计/系统配置
+│     ├─ services/                     # 22 个服务文件（业务逻辑层）
+│     │  ├─ admin-service.ts           # 用户管理/Key管理/用量/审计/报表/系统配置
+│     │  ├─ entity-fingerprint.ts      # 🆕 SimHash 64-bit 实体指纹 + 去重（汉明距离 < 8）
 │     │  ├─ ai-provider-service.ts     # 核心：streamAction → 组装 prompt → 调 LLM → SSE 推送 → 落库（739 行）
 │     │  ├─ ai-task-service.ts         # 后台抽取任务进度追踪（内存 TTL store）
 │     │  ├─ auth-service.ts            # 注册/登录/登出/刷新/JWT 签发
@@ -273,7 +310,8 @@ Lingjing2.0/
 │     │  ├─ ui.ts                      # UI 状态（toast/sidebar 等）
 │     │  └─ index.ts                   # 统一导出
 │     ├─ composables/
-│     │  └─ useSsePost.ts             # SSE POST composable（前端消费流式响应）
+│     │  ├─ useSsePost.ts             # SSE POST composable（前端消费流式响应）
+│     │  └─ useMarkdownPaste.ts       # 🆕 Markdown 粘贴自动转换
 │     ├─ router/
 │     │  └─ index.ts                   # 20 条路由 + 3 套布局 + beforeEach 守卫
 │     ├─ layouts/
@@ -316,6 +354,8 @@ Lingjing2.0/
 │        ├─ rich-text-editor.test.ts   # 编辑器单元测试
 │        ├─ novel-section-nav.test.ts  # 导航单元测试
 │        └─ generated-output.test.ts   # 输出清理单元测试
+│     └─ e2e/
+│        └─ auth-smoke.spec.ts         # E2E 登录/注册入口
 │
 ├─ docker-compose.yml                  # PostgreSQL 15 + Redis 7
 ├─ ecosystem.config.cjs               # PM2 配置
@@ -704,7 +744,7 @@ Lingjing2.0/
 | PUT | `.../batch-accept` | requireAuth | 批量接受 |
 | PUT | `.../batch-reject` | requireAuth | 批量拒绝 |
 
-### 5.11 Admin `/api/admin/*`（14 routes，requireAdmin）
+### 5.11 Admin `/api/admin/*`（17 routes，requireAdmin）
 
 | Method | Path | Auth | 说明 |
 |--------|------|------|------|
@@ -722,6 +762,9 @@ Lingjing2.0/
 | GET | `/api/admin/audit` | requireAdmin | 审计日志 |
 | GET | `/api/admin/config` | requireAdmin | 系统配置 |
 | PUT | `/api/admin/config` | requireAdmin | 更新系统配置 |
+| GET | `/api/admin/usage/report` | requireAdmin | 🆕 用量报表（JSON, 支持 hour/day/week/month 粒度） |
+| GET | `/api/admin/usage/report/export` | requireAdmin | 🆕 导出 CSV 用量报表 |
+| GET | `/api/admin/report/summary` | requireAdmin | 🆕 跨小说统计摘要 |
 
 ---
 
@@ -889,30 +932,36 @@ Lingjing2.0/
 
 ## 11. 测试覆盖清单
 
-### 后端测试（11 个文件）
+### 后端测试（13 个文件，72 个测试）
 
-| 文件 | 行数 | 覆盖范围 |
-|------|------|---------|
-| `preset-engines.test.ts` | 793 | 预设解析、宏渲染、正则替换、输出清理、酒馆运行时、字数目标 |
-| `extraction-helpers.test.ts` | 572 | JSON 解析、冲突检测、别名匹配、锁定字段、关系合并 |
-| `http-routes.test.ts` | 267 | 世界书/事件筛选、AI SSE 流式、风格指南提取、活跃任务 |
-| `chapter-service.test.ts` | 183 | 章节创建/快照/保存触发抽取 |
-| `character-service.test.ts` | 141 | 锁定字段保护 |
-| `ai-provider-service.test.ts` | 113 | 请求体构建/思考禁用/输出处理 |
-| `novel-service.test.ts` | 105 | 项目导入/序列化 |
-| `usage-service.test.ts` | 91 | 配额检查/拒绝/限预算 |
-| `profile-service.test.ts` | 82 | 模型列表/API Key 校验 |
-| `auth-routes.test.ts` | 75 | 模型发现端点 |
-| `rate-limit-service.test.ts` | 33 | 窗口限流 |
+| 文件 | 覆盖范围 |
+|------|---------|
+| `preset-engines.test.ts` | 预设解析、宏渲染、正则替换、输出清理、酒馆运行时、字数目标 |
+| `extraction-helpers.test.ts` | JSON 解析、冲突检测、别名匹配、锁定字段、关系合并 |
+| `http-routes.test.ts` | 世界书/事件筛选、AI SSE 流式、风格指南提取、活跃任务 |
+| `admin-routes.test.ts` | 🆕 Dashboard、用量报表（多粒度）、CSV 导出、统计摘要（9 个测试） |
+| `extraction-service.test.ts` | 🆕 单章抽取、全量抽取、变更接受/拒绝、活跃任务检测（8 个测试） |
+| `chapter-service.test.ts` | 章节创建/快照/保存触发抽取 |
+| `character-service.test.ts` | 锁定字段保护 |
+| `ai-provider-service.test.ts` | 请求体构建/思考禁用/输出处理 |
+| `novel-service.test.ts` | 项目导入/序列化 |
+| `usage-service.test.ts` | 配额检查/拒绝/限预算 |
+| `profile-service.test.ts` | 模型列表/API Key 校验 |
+| `auth-routes.test.ts` | 模型发现端点 |
+| `rate-limit-service.test.ts` | 窗口限流 |
 
-### 前端测试
+**总计：72 个测试全部通过**
 
-| 文件 | 行数 | 覆盖范围 |
-|------|------|---------|
-| `rich-text-editor.test.ts` | 124 | setPlainText/Ctrl+S/中文排版/分隔线/标题格式 |
-| `generated-output.test.ts` | 43 | 思考标签剥离/JSON 提取/markdown fence |
-| `novel-section-nav.test.ts` | 26 | 事件库链接渲染 |
-| `e2e/auth-smoke.spec.ts` | 15 | 登录页/注册页入口 |
+### 前端测试（3 个文件，9 个测试）
+
+| 文件 | 覆盖范围 |
+|------|---------|
+| `rich-text-editor.test.ts` | setPlainText/Ctrl+S/中文排版/分隔线/标题格式 |
+| `generated-output.test.ts` | 思考标签剥离/JSON 提取/markdown fence |
+| `novel-section-nav.test.ts` | 事件库链接渲染 |
+| `e2e/auth-smoke.spec.ts` | 登录页/注册页入口 |
+
+**总计：9 个测试全部通过**
 
 ### 运行测试
 
@@ -938,15 +987,67 @@ cd /home/devuser/Lingjing2.0/frontend && npm run test:e2e   # E2E（需先启动
 
 ---
 
-## 13. 已知未完成项与限制
+## 13. 版本演进记录
 
-### P0
-- **AI 抽取匹配仍是基础版**：主要靠名字/关键词匹配，缺更强实体消歧和细粒度冲突检测
+### v2026-05-06 更新（当前版本）
 
-### P1
-- **编辑器**：纯文本往返为主，复杂富文本结构不保真，无完整快捷键体系（仅 Ctrl+S）
-- **测试覆盖**：后端集成测试、前端单元测试、核心流程 E2E 均不够广
-- **管理后台**：缺跨时间维度的报表和导出能力
+#### P0 — AI 抽取匹配升级
+
+| 模块 | 文件 | 说明 |
+|------|------|------|
+| 实体指纹 | `entity-fingerprint.ts` | SimHash 64-bit 指纹，汉明距离 < 8 视为近重复 |
+| 上下文评分 | `extraction-helpers.ts` | 共现奖励（关系指向已知实体，max +0.06）、风格一致性（描述长度比例 ≥ 0.5 → +0.02）、结构角色匹配（category 层级） |
+| 语义冲突检测 | `detectSemanticConflict()` | CJK 词组(0.4) + token 集(0.35) + 字重叠(0.25) 加权融合，区分补充增量 vs 矛盾修改 |
+| 冲突严重度分级 | `classifyConflictSeverity()` | critical（事实冲突：人名/时间线）、warning（描述差异：性格/外貌）、info（细节补充） |
+| 层次消歧 | `disambiguateCloseMatches()` | 多名候选分数差 ≤ 0.06 时启用：叙事上下文、角色分类、时间线一致性 |
+| 角色分类 | `classifyCharacterRole()` | 基于描述+人格长度和信息密度分类为主角/配角/龙套 |
+
+> 所有 findMatching* 函数新增可选 `context` 参数，向后兼容。
+
+#### P1 — 编辑器增强
+
+| 模块 | 文件 | 说明 |
+|------|------|------|
+| 工具栏扩展 | `RichTextEditor.vue` | 大标题(h1)、代码块、下划线、高亮、清除格式 |
+| 快捷键体系 | shortcutExtension | Ctrl+U, Ctrl+Shift+C/H, Ctrl+Space, Ctrl+Alt+1, 缩进 inc/dec 等 7 条 |
+| Markdown 粘贴 | `useMarkdownPaste.ts` | 检测 #, **, *, -, >, `, --- 并转为 Tiptap HTML |
+| 富文本保真 | `plainTextToHtml()` | HTML 直通 + Markdown 检测 + 段落结构保留 |
+| 新增依赖 | `@tiptap/extension-underline`, `@tiptap/extension-highlight` |
+
+#### P1 — 管理后台报表
+
+| 模块 | 路由/文件 | 说明 |
+|------|----------|------|
+| 用量报表 JSON | `GET /api/admin/usage/report` | hour/day/week/month 粒度，日期范围筛选 |
+| CSV 导出 | `GET /api/admin/usage/report/export` | Content-Type: text/csv，Content-Disposition: attachment |
+| 统计摘要 | `GET /api/admin/report/summary` | 跨小说统计（小说数/章节数/平均字数/增长率） |
+| 前端仪表盘 | `AdminDashboardView.vue` | 7 天趋势、热门小说排行、活跃用户排行 |
+| 用量视图 | `UsageStatsView.vue` | 日期范围选择器、粒度切换、CSV 导出、CSS 柱状图 |
+
+#### P1 — 测试增强
+
+| 文件 | 测试数 | 说明 |
+|------|--------|------|
+| `admin-routes.test.ts` | 9 | Dashboard、用量报表多粒度、CSV 导出、统计摘要、参数校验 |
+| `extraction-service.test.ts` | 8 | 单章抽取触发、全量抽取、变更接受/拒绝、活跃任务检测 |
+
+---
+
+### 遗留未完成项
+
+以下为仍需后续迭代的功能：
+
+#### P1
+- **编辑器**：尽管已大幅增强，复杂富文本结构（表格、嵌套列表深度 > 2 层）仍可能不保真，无拖拽排序
+- **测试覆盖**：E2E 测试仅一个 smoke 用例，前端组件测试覆盖仍不够广
+- **管理后台**：报表暂不支持图表库（Chart.js/ECharts），仅用纯 CSS 实现基础柱状图
+
+#### P2（待规划）
+- 编辑器：拖拽排序章节/段落
+- 前端：ECharts 集成替换 CSS 柱状图
+- 协作功能：多用户同小说协同写作
+- AI 模型：支持更多模型供应商的认证流
+- 导出：小说全文导出（EPUB/PDF/HTML）
 
 ---
 
@@ -954,7 +1055,10 @@ cd /home/devuser/Lingjing2.0/frontend && npm run test:e2e   # E2E（需先启动
 
 - 所有路由 handler 均通过 Zod 校验输入，无存根
 - `AUTO_MIGRATE=true`（默认）时后端启动自动执行数据库迁移
-- 启动前确保 PostgreSQL 和 Redis 可用（用 `docker compose up -d`）
-- 当前机器 PM2 进程 ID 为 `lingjing-backend`，日志在 `/home/devuser/.pm2/logs/`
-- Node.js 版本 18.19.1
-- 生产构建 `dist/` 已存在，可直接 `node dist/server.js` 或 `pm2 start`
+- **开发模式注意**：Knex 迁移需要编译后的 `.js` 文件（在 `dist/database/migrations/`），开发模式下 `knex.ts` 已配置从 `dist/` 加载。如遇迁移错误，先执行 `npm run build`
+- 启动前确保 PostgreSQL 和 Redis 可用
+- 生产环境 PM2 进程 ID 为 `lingjing-backend`，日志在 `/home/devuser/.pm2/logs/`
+- 本地 Node.js 版本 22.22.2（生产环境 18.19.1，保持兼容）
+- 生产构建 `dist/` 产出后可直接 `node dist/server.js` 或 `pm2 start`
+- 新增 `entity-fingerprint.ts`：SimHash 64-bit 实体指纹，汉明距离 < 8 为近重复
+- 新增 `useMarkdownPaste.ts`：前端 Markdown 粘贴自动转换 composable
