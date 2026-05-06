@@ -98,6 +98,22 @@ export const authController = {
     reply.send({ user })
   },
 
+  async uploadAvatar(request: FastifyRequest, reply: FastifyReply) {
+    const body = z
+      .object({
+        image: z.string().min(1),
+      })
+      .parse(request.body)
+
+    if (!body.image.startsWith('data:image/')) {
+      reply.status(400).send({ code: 'INVALID_IMAGE', message: '请提供有效的图片数据' })
+      return
+    }
+
+    const url = await profileService.uploadAvatar(request.authUser.sub, body.image)
+    reply.send({ url })
+  },
+
   async getStats(request: FastifyRequest, reply: FastifyReply) {
     const stats = await profileService.getStats(request.authUser.sub)
     reply.send(stats)

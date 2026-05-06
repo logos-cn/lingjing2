@@ -140,6 +140,40 @@ export const profileService = {
     return toSafeUser(await usageService.applyCurrentDailyUsage(updated))
   },
 
+  async uploadAvatar(userId: string, imageDataUrl: string) {
+    const { findUserById } = await import('../models/auth-model.js')
+    const { mkdirSync, writeFileSync } = await import('node:fs')
+    const { join } = await import('node:path')
+
+    const user = await findUserById(userId)
+    if (!user) {
+      throw new AppError('用户不存在', 404, 'USER_NOT_FOUND')
+    }
+
+    const match = imageDataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/)
+    if (!match) {
+      throw new AppError('不支持的图片格式', 400, 'INVALID_IMAGE_FORMAT')
+    }
+
+    const ext = match[1] === 'jpeg' ? 'jpg' : match[1]
+    const buffer = Buffer.from(match[2], 'base64')
+
+    if (buffer.length > 2 * 1024 * 1024) {
+      throw new AppError('头像图片不能超过 2MB', 400, 'IMAGE_TOO_LARGE')
+    }
+
+    const uploadsDir = join(process.cwd(), 'uploads', 'avatars')
+    mkdirSync(uploadsDir, { recursive: true })
+
+    const filename = `${userId}.${ext}`
+    writeFileSync(join(uploadsDir, filename), buffer)
+
+    const avatarUrl = `/avatars/${filename}`
+    await updateUser(userId, { avatar_url: avatarUrl })
+
+    return avatarUrl
+  },
+
   async getStats(userId: string) {
     const { getDb } = await import('../database/knex.js')
 

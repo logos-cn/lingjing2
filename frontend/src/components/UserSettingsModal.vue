@@ -1,13 +1,14 @@
 <template>
-  <AppDialog :open="open" title="个人设置" @close="handleClose">
+  <AppDialog :open="open" title="个人设置" wide @close="handleClose">
     <div class="profile-modal">
       <!-- Avatar + Nickname Section -->
       <section class="profile-section">
         <h4 class="profile-section__title">个人信息</h4>
         <div class="profile-identity">
-          <div class="profile-avatar" :class="{ 'has-image': form.avatarUrl }">
-            <img v-if="form.avatarUrl" :src="form.avatarUrl" alt="头像" />
+          <div class="profile-avatar" :class="{ 'has-image': hasAvatar }" @click="triggerFileInput">
+            <img v-if="avatarPreview" :src="avatarPreview" alt="头像" />
             <span v-else>{{ displayInitial }}</span>
+            <div class="profile-avatar__overlay">更换</div>
           </div>
           <div class="profile-identity__fields">
             <label class="field">
@@ -19,15 +20,32 @@
                 maxlength="30"
               />
             </label>
-            <label class="field">
-              <span>头像链接</span>
-              <input
-                v-model="form.avatarUrl"
-                class="input"
-                placeholder="https://..."
-              />
-            </label>
+            <input
+              ref="fileInput"
+              type="file"
+              accept="image/*"
+              style="display:none"
+              @change="onFilePicked"
+            />
           </div>
+        </div>
+      </section>
+
+      <!-- Cropper when image selected -->
+      <section v-if="cropSrc" class="profile-section">
+        <h4 class="profile-section__title">裁剪头像</h4>
+        <div class="cropper-container">
+          <Cropper
+            ref="cropperRef"
+            :src="cropSrc"
+            :stencil-props="{ aspectRatio: 1, movable: true, resizable: true }"
+            :stencil-size="{ width: 200, height: 200 }"
+            image-restriction="stencil"
+          />
+        </div>
+        <div class="cropper-actions">
+          <button class="btn btn-secondary btn-sm" type="button" @click="cancelCrop">取消</button>
+          <button class="btn btn-primary btn-sm" type="button" @click="confirmCrop">确认裁剪</button>
         </div>
       </section>
 
@@ -74,7 +92,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
+import { Cropper } from 'vue-advanced-cropper'
+import 'vue-advanced-cropper/dist/style.css'
 
 import * as authApi from '../api/auth'
 import { useAuthStore } from '../stores/auth'
@@ -101,13 +121,28 @@ const stats = reactive({
 
 const form = reactive({
   nickname: '',
-  avatarUrl: '',
+})
+
+const fileInput = ref<HTMLInputElement>()
+const cropperRef = ref<InstanceType<typeof Cropper>>()
+const cropSrc = ref('')
+const avatarPreview = ref('')
+const pendingAvatarData = ref('')
+
+const hasAvatar = computed(() => {
+  return !!(avatarPreview.value || authStore.user?.avatarUrl)
 })
 
 const displayInitial = computed(() => {
   const name = form.nickname || authStore.user?.username || '?'
   return name.slice(0, 1).toUpperCase()
 })
+
+function getFullAvatarUrl(path: string | null | undefined) {
+  if (!path) return ''
+  if (path.startsWith('data:') || path.startsWith('http')) return path
+  return `http://112.124.59.54:13420${path.startsWith('/') ? '' : '/'}${path}`
+}
 
 function formatChars(count: number) {
   if (count >= 10_000) {
@@ -131,10 +166,63 @@ async function loadStats() {
   }
 }
 
+function triggerFileInput() {
+  fileInput.value?.click()
+}
+
+function onFilePicked(event: Event) {
+  const target = event.target as HTMLInputElement
+  const file = target.files?.[0]
+  if (!file) return
+
+  const reader = new FileReader()
+  reader.onload = () => {
+    cropSrc.value = reader.result as string
+    pendingAvatarData.value = ''
+  }
+  reader.readAsDataURL(file)
+
+  // Reset input so same file can be re-selected
+  target.value = ''
+}
+
+function cancelCrop() {
+  cropSrc.value = ''
+}
+
+async function confirmCrop() {
+  const cropper = cropperRef.value
+  if (!cropper) return
+
+  const result = cropper.getResult()
+  if (!result?.canvas) {
+    error.value = '裁剪失败，请重试'
+    return
+  }
+
+  const dataUrl = result.canvas.toDataURL('image/png', 0.85)
+  cropSrc.value = ''
+  saving.value = true
+
+  try {
+    const { url } = await authApi.uploadAvatar(dataUrl)
+    avatarPreview.value = getFullAvatarUrl(url)
+    pendingAvatarData.value = url
+    saved.value = true
+    setTimeout(() => { saved.value = false }, 2000)
+  } catch (err: unknown) {
+    error.value = err instanceof Error ? err.message : '头像上传失败'
+  } finally {
+    saving.value = false
+  }
+}
+
 function resetForm() {
   const user = authStore.user
   form.nickname = user?.nickname ?? ''
-  form.avatarUrl = user?.avatarUrl ?? ''
+  avatarPreview.value = getFullAvatarUrl(user?.avatarUrl)
+  pendingAvatarData.value = ''
+  cropSrc.value = ''
   error.value = ''
   saved.value = false
 }
@@ -157,12 +245,15 @@ async function handleSave() {
   try {
     await authStore.updateProfile({
       nickname: form.nickname.trim() || null,
-      avatarUrl: form.avatarUrl.trim() || null,
+      avatarUrl: pendingAvatarData.value || undefined,
     })
+    // Refresh session so topbar picks up new avatar
+    await authStore.ensureSession(true)
     saved.value = true
     setTimeout(() => {
       saved.value = false
-    }, 2000)
+      emit('close')
+    }, 800)
   } catch (err: unknown) {
     error.value = err instanceof Error ? err.message : '保存失败'
   } finally {

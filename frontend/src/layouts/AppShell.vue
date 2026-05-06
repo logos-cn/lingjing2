@@ -42,9 +42,12 @@
 
       <div class="shell-sidebar__footer">
         <div class="shell-user">
-          <div class="shell-user__badge">{{ (authStore.user?.username ?? '访').slice(0, 1).toUpperCase() }}</div>
+          <div class="shell-user__badge">
+            <img v-if="authStore.user?.avatarUrl" :src="getAvatarSrc(authStore.user.avatarUrl)" alt="头像" />
+            <span v-else>{{ (authStore.user?.nickname || authStore.user?.username || '访').slice(0, 1).toUpperCase() }}</span>
+          </div>
           <div class="shell-user__meta">
-            <strong>{{ authStore.user?.username ?? '访客' }}</strong>
+            <strong>{{ authStore.user?.nickname || authStore.user?.username || '访客' }}</strong>
             <span>{{ authStore.user?.role === 'admin' ? '管理员' : '作者' }}</span>
           </div>
         </div>
@@ -64,7 +67,10 @@
         </div>
         <div class="topbar__actions">
           <div class="topbar-user">
-            <span class="topbar-user__avatar">{{ (authStore.user?.nickname || authStore.user?.username || '?').slice(0, 1).toUpperCase() }}</span>
+            <span class="topbar-user__avatar">
+              <img v-if="authStore.user?.avatarUrl" :src="getAvatarSrc(authStore.user.avatarUrl)" alt="头像" />
+              <span v-else>{{ (authStore.user?.nickname || authStore.user?.username || '?').slice(0, 1).toUpperCase() }}</span>
+            </span>
             <span class="topbar-user__name">{{ authStore.user?.nickname || authStore.user?.username || '未知' }}</span>
             <button class="btn btn-ghost btn-sm topbar-user__settings" @click="profileOpen = true" title="个人设置">⚙</button>
             <button class="btn btn-ghost btn-sm topbar-user__logout" @click="logout">退出</button>
@@ -96,6 +102,12 @@ const route = useRoute()
 const router = useRouter()
 const activeNovelId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
 const profileOpen = ref(false)
+
+function getAvatarSrc(path: string | null | undefined) {
+  if (!path) return ''
+  if (path.startsWith('data:') || path.startsWith('http')) return path
+  return `http://112.124.59.54:13420${path.startsWith('/') ? '' : '/'}${path}`
+}
 
 const pageTitle = computed(() => {
   if (route.path.includes('/write')) return '写作工作台'

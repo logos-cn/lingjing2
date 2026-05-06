@@ -60,3 +60,8 @@ export async function getStats() {
   }>('/api/auth/stats')
   return data
 }
+
+export async function uploadAvatar(imageDataUrl: string) {
+  const { data } = await http.post<{ url: string }>('/api/auth/avatar', { image: imageDataUrl })
+  return data
+}
