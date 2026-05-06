@@ -22,14 +22,14 @@ export function createDbClient() {
       max: 10,
     },
     migrations: {
-      directory: resolveRuntimePath('./migrations'),
-      extension: 'ts',
-      loadExtensions: ['.ts', '.js'],
+      directory: resolveRuntimePath('../../dist/database/migrations'),
+      extension: 'js',
+      loadExtensions: ['.js'],
     },
     seeds: {
-      directory: resolveRuntimePath('./seeds'),
-      extension: 'ts',
-      loadExtensions: ['.ts', '.js'],
+      directory: resolveRuntimePath('../../dist/database/seeds'),
+      extension: 'js',
+      loadExtensions: ['.js'],
     },
   })
 }

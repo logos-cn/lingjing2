@@ -1,4 +1,4 @@
-import Fastify from 'fastify'
+import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify'
 import { ZodError } from 'zod'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -64,7 +64,7 @@ describe('admin routes integration', () => {
     })
 
     app = Fastify()
-    app.setErrorHandler((error, _request, reply) => {
+    app.setErrorHandler((error: FastifyError | Error, _request: FastifyRequest, reply: FastifyReply) => {
       if (error instanceof ZodError) {
         reply.code(400).send({
           code: 'VALIDATION_ERROR',
