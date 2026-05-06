@@ -32,7 +32,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import Highlight from '@tiptap/extension-highlight'
-import { computed, onBeforeUnmount, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   plainTextToHtml,
   plainTextFragmentToHtml,
@@ -138,6 +138,25 @@ function syncHtmlValue() {
   emit('update:modelValue', editor.value.getHTML())
 }
 
+function autoNormalizeParagraph(editor: TiptapEditor) {
+  const { state } = editor
+  const { from, to, $from } = state.selection
+  // Normalize current paragraph on composition end
+  const paragraphStart = $from.start()
+  const paragraphEnd = $from.end()
+  const paragraphText = state.doc.textBetween(paragraphStart, paragraphEnd, '\n')
+  const normalized = normalizeChineseTypographyText(paragraphText)
+  if (normalized !== paragraphText) {
+    editor
+      .chain()
+      .setTextSelection({ from: paragraphStart, to: paragraphEnd })
+      .insertContent(normalized)
+      .setTextSelection(Math.min(from, normalized.length))
+      .run()
+  }
+}
+
+const composing = ref(false)
 const { transformPastedText } = useMarkdownPaste()
 
 const editor = useEditor({
@@ -164,6 +183,34 @@ const editor = useEditor({
     },
     transformPastedText(text) {
       return transformPastedText(text)
+    },
+    handleDOMEvents: {
+      compositionstart(view) {
+        composing.value = true
+        const { state } = view
+        const { $from } = state.selection
+        const paragraphEl = view.dom.querySelector('.ProseMirror')?.querySelector('[data-composing]')
+        // Add composing class to current paragraph
+        if ($from.node(1)) {
+          const pos = $from.before(1) + 1
+          const resolved = state.doc.resolve(pos)
+          const node = resolved.node()
+          if (node) {
+            view.dom.querySelector('.ProseMirror p.is-composing')?.classList.remove('is-composing')
+          }
+        }
+        return false
+      },
+      compositionend(view) {
+        composing.value = false
+        // Auto-normalize Chinese punctuation after composition ends
+        setTimeout(() => {
+          if (editorRef) {
+            autoNormalizeParagraph(editorRef)
+          }
+        }, 50)
+        return false
+      },
     },
   },
   onCreate: ({ editor }) => {

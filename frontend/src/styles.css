@@ -947,11 +947,35 @@ button {
   font-size: 17px;
   line-height: 1.9;
   cursor: text;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'kern' 1, 'liga' 1;
+  word-break: break-all;
+  overflow-wrap: break-word;
 }
 
+/* Selection: softer highlight for Chinese text */
+.editor-canvas .ProseMirror ::selection {
+  background: rgba(148, 125, 255, 0.28);
+  color: inherit;
+}
+
+.editor-canvas .ProseMirror ::-moz-selection {
+  background: rgba(148, 125, 255, 0.28);
+  color: inherit;
+}
+
+/* IME composition underlines */
+.editor-canvas .ProseMirror p.is-composing {
+  text-decoration: underline;
+  text-decoration-color: rgba(148, 125, 255, 0.5);
+  text-decoration-style: wavy;
+  text-underline-offset: 4px;
+}
+
+/* Placeholder with better double-byte alignment */
 .editor-canvas .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: rgba(203, 213, 225, 0.48);
+  color: rgba(203, 213, 225, 0.4);
   float: left;
   height: 0;
   pointer-events: none;
@@ -964,7 +988,75 @@ button {
 
 .editor-canvas .ProseMirror p {
   text-indent: 2em;
-  margin: 0 0 1em;
+  margin: 0 0 0.8em;
+}
+
+.editor-canvas .ProseMirror p:last-child {
+  margin-bottom: 0;
+}
+
+/* Headings in Chinese style */
+.editor-canvas .ProseMirror h1 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 1.2em 0 0.6em;
+  text-indent: 0;
+  color: #e8e2f8;
+}
+
+.editor-canvas .ProseMirror h2 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.55;
+  margin: 1em 0 0.5em;
+  text-indent: 0;
+  color: #e0d8f4;
+}
+
+.editor-canvas .ProseMirror h3 {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.6;
+  margin: 0.8em 0 0.4em;
+  text-indent: 0;
+  color: #d8cef0;
+}
+
+/* Dividers with Chinese aesthetic */
+.editor-canvas .ProseMirror hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(148, 125, 255, 0.3), transparent);
+  margin: 1.8em 0;
+}
+
+/* Code blocks in prose */
+.editor-canvas .ProseMirror code {
+  font-family: 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.85em;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.editor-canvas .ProseMirror pre {
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 10px;
+  padding: 14px 16px;
+  overflow-x: auto;
+  margin: 0.8em 0;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.editor-canvas .ProseMirror pre code {
+  background: transparent;
+  padding: 0;
+  font-size: inherit;
 }
 
 .editor-canvas .ProseMirror p:first-child {
