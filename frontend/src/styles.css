@@ -1442,6 +1442,14 @@ button {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  align-items: center;
+}
+
+.write-header-sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(147, 142, 161, 0.25);
+  margin: 0 4px;
 }
 
 .write-footer {

@@ -116,7 +116,7 @@ npm run ci                  # 全量：测试 + 构建
 ### 默认管理员
 
 - 用户名：`admin`
-- 密码：`Admin123456`
+- 密码：`LingjingAdmin@2026!`（生产环境 .env DEFAULT_ADMIN_PASSWORD）
 - 后端 `/api/auth/login` 登录后获得 JWT Cookie
 
 ---

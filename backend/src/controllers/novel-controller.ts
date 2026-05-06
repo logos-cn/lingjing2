@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 
+import { exportService } from '../services/export-service.js'
 import { novelService } from '../services/novel-service.js'
 import { styleGuideService } from '../services/style-guide-service.js'
 
@@ -128,5 +129,18 @@ export const novelController = {
     const params = z.object({ id: z.string().uuid() }).parse(request.params)
     await novelService.remove(request.authUser.sub, params.id)
     reply.send({ success: true })
+  },
+
+  async exportDocx(request: FastifyRequest, reply: FastifyReply) {
+    const { id } = request.params as { id: string }
+    const buffer = await exportService.exportDocx(request.authUser.sub, id)
+
+    const novelResult = await novelService.get(request.authUser.sub, id)
+    const filename = encodeURIComponent(`${novelResult.novel.title || '未命名'}.docx`)
+
+    reply
+      .header('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+      .header('Content-Disposition', `attachment; filename*=UTF-8''${filename}`)
+      .send(buffer)
   },
 }

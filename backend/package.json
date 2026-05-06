@@ -17,6 +17,7 @@
     "@fastify/cors": "^8.5.0",
     "bcryptjs": "^3.0.2",
     "bullmq": "^5.58.5",
+    "docx": "^9.6.1",
     "dotenv": "^16.5.0",
     "eventsource-parser": "^3.0.3",
     "fastify": "^4.28.1",

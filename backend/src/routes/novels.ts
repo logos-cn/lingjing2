@@ -21,6 +21,7 @@ export async function registerNovelRoutes(app: FastifyInstance) {
     authedApp.post('/api/novels/:id/import', novelController.importProjectData)
     authedApp.delete('/api/novels/:id', novelController.remove)
     authedApp.put('/api/novels/:id/archive', novelController.archive)
+    authedApp.get('/api/novels/:id/export/docx', novelController.exportDocx)
 
     authedApp.post('/api/novels/:novelId/chapters', chapterController.create)
     authedApp.get('/api/novels/:novelId/chapters', chapterController.list)

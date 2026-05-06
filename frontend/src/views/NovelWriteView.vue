@@ -93,6 +93,13 @@
             <button class="btn btn-ghost btn-sm" :disabled="!chapterStore.activeChapter || aiBusy" @click="runAi('rewrite-selection')">重写选区</button>
             <button class="btn btn-ghost btn-sm" :disabled="!chapterStore.activeChapter || aiBusy" @click="runAi('expand-selection')">扩写选区</button>
             <button class="btn btn-ghost btn-sm" :disabled="!chapterStore.activeChapter || aiBusy" @click="runAi('polish-selection')">润色选区</button>
+            <span class="write-header-sep"></span>
+            <a
+              v-if="novelStore.currentNovel"
+              class="btn btn-ghost btn-sm"
+              :href="exportDocxUrl"
+              download
+            >导出 DOCX</a>
           </div>
         </template>
 
@@ -269,6 +276,7 @@ import { useUiStore } from '../stores/ui'
 import type { AiStreamDonePayload, AiUsage, Chapter, HelperDiagnostic, Novel } from '../types/models'
 import { sanitizeGeneratedOutput } from '../utils/generated-output'
 import { TavernHelperBrowserRuntime } from '../utils/tavern-helper-runtime'
+import { getExportDocxUrl } from '../api/novels'
 
 const route = useRoute()
 const novelStore = useNovelStore()
@@ -281,6 +289,10 @@ const uiStore = useUiStore()
 const editorRef = ref<InstanceType<typeof RichTextEditor> | null>(null)
 const helperRuntime = ref<TavernHelperBrowserRuntime | null>(null)
 const newChapterTitle = ref('')
+
+const exportDocxUrl = computed(() =>
+  novelStore.currentNovel ? getExportDocxUrl(novelStore.currentNovel.id) : '#',
+)
 const chapterSortDirection = ref<'asc' | 'desc'>('asc')
 const assistantOpen = ref(false)
 const chatPrompt = ref('')

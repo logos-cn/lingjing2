@@ -272,3 +272,7 @@ export async function askWorldbookAssistant(novelId: string, payload: { message:
   const { data } = await http.post<WorldbookAssistantResult>(`/api/novels/${novelId}/worldbook/assist`, payload)
   return data
 }
+
+export function getExportDocxUrl(novelId: string): string {
+  return `/api/novels/${novelId}/export/docx`
+}
