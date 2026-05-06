@@ -11,6 +11,8 @@
 | 时间 | 变更 |
 |------|------|
 | 2026-05-06 20:10 | 项目从服务器同步到本地，搭建开发环境（PG16 + Redis7），72 后端测试 + 9 前端测试通过 |
+| 2026-05-06 20:58 | 部署短板补齐：Nginx 配置入仓 + 数据库备份脚本 + Let's Encrypt HTTPS 脚本 + PM2 内存 512M→1G + DEPLOY.md 部署指南 |
+| 2026-05-06 20:50 | 更新 DEVELOPMENT.md v2026-05-06 版本记录 |
 | 2026-05-06 20:30 | **P0** AI 抽取匹配升级：新增实体指纹（SimHash）+ 层次消歧 + 上下文评分 + 细粒度语义冲突检测 |
 | 2026-05-06 20:30 | **P1** 编辑器增强：代码块/下划线/高亮 + 7 条新快捷键 + Markdown 粘贴转换 + 富文本保真 |
 | 2026-05-06 20:30 | **P1** 管理后台报表：用量报表 API（hour/day/week/month）+ CSV 导出 + 统计摘要 + 前端柱状图 |
@@ -358,8 +360,14 @@ Lingjing2.0/
 │        └─ auth-smoke.spec.ts         # E2E 登录/注册入口
 │
 ├─ docker-compose.yml                  # PostgreSQL 15 + Redis 7
-├─ ecosystem.config.cjs               # PM2 配置
+├─ ecosystem.config.cjs               # PM2 配置（max_memory_restart: 1G）
 ├─ deploy.sh                           # 部署脚本（PM2 + nginx）
+├─ DEPLOY.md                           # 🆕 完整部署指南
+├─ deploy/
+│  ├─ nginx-lingjing2.conf             # 🆕 Nginx 配置（静态+代理+SSL模板）
+│  ├─ backup-db.sh                     # 🆕 数据库备份脚本（保留 30 天）
+│  ├─ setup-https.sh                   # 🆕 Let's Encrypt 一键签发
+│  └─ setup-cron.sh                    # 🆕 定时任务安装
 ├─ package.json                        # 根 npm 工作区脚本
 └─ DEVELOPMENT.md                      # 本文件
 ```
@@ -1030,6 +1038,18 @@ cd /home/devuser/Lingjing2.0/frontend && npm run test:e2e   # E2E（需先启动
 |------|--------|------|
 | `admin-routes.test.ts` | 9 | Dashboard、用量报表多粒度、CSV 导出、统计摘要、参数校验 |
 | `extraction-service.test.ts` | 8 | 单章抽取触发、全量抽取、变更接受/拒绝、活跃任务检测 |
+
+#### 部署补齐
+
+| 文件 | 说明 |
+|------|------|
+| `deploy/nginx-lingjing2.conf` | Nginx 完整配置：静态文件/API代理/SSE长连接(3600s)/gzip/安全头/SSL模板 |
+| `deploy/backup-db.sh` | 数据库每日备份脚本（支持 Docker/本地 PG，保留 30 天，至少保留 10 份） |
+| `deploy/setup-https.sh` | Let's Encrypt 一键签发（certbot + nginx 自动配置） |
+| `deploy/setup-cron.sh` | 定时任务安装（备份 + 证书续签提醒） |
+| `DEPLOY.md` | 完整部署指南（初次部署 → 日常运维 → 备份恢复） |
+| `ecosystem.config.cjs` | PM2 内存限制 512M → 1G |
+| `backend/src/database/knex.ts` | 修复开发模式迁移路径（指向 dist/database/migrations/） |
 
 ---
 
