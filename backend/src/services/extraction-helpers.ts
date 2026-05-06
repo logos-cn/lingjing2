@@ -74,6 +74,30 @@ interface MatchDiagnostic {
   matched: boolean
 }
 
+/** 上下文感知评分的上下文参数 */
+export interface ExtractionMatchContext {
+  chapterTitle?: string
+  novelId?: string
+  allExistingCharacters?: CharacterRow[]
+  allExistingWorldEntries?: WorldEntryRow[]
+  allExistingEvents?: NovelEventRow[]
+}
+
+/** 消歧函数的上下文 */
+export interface DisambiguateContext {
+  chapterTitle?: string
+  allExistingCharacters?: CharacterRow[]
+  allExistingWorldEntries?: WorldEntryRow[]
+  allExistingEvents?: NovelEventRow[]
+}
+
+/** 消歧候选匹配项 */
+export interface CloseMatch<T = unknown> {
+  match: T
+  score: number
+  factors: Record<string, number>
+}
+
 const SCORE_THRESHOLDS = {
   character: { strong: 0.92, normal: 0.84, weak: 0.74 },
   worldEntry: { strong: 0.90, normal: 0.80, weak: 0.68 },
@@ -422,6 +446,7 @@ function scoreCharacterMatch(
   existing: CharacterRow,
   candidateKeys: string[],
   existingKeys: string[],
+  context?: ExtractionMatchContext,
 ): { score: number; factors: Record<string, number> } {
   const factors: Record<string, number> = {}
   let score = 0
@@ -467,6 +492,37 @@ function scoreCharacterMatch(
     score += Math.min(candidate.confidence * FACTOR_WEIGHTS.confidence, 0.08)
   }
 
+  // === 上下文感知评分增强 ===
+  if (context) {
+    // a. 共现奖励：候选实体的关系指向已知实体
+    const knownCharacters = context.allExistingCharacters ?? []
+    if (knownCharacters.length > 0) {
+      const knownKeys = new Set(knownCharacters.map((c) => normalizeEntityKey(c.name)))
+      const candidateRelationTargets = candidate.relationships.map((r) => normalizeEntityKey(r.target))
+      const coOccurrenceCount = candidateRelationTargets.filter((t) => knownKeys.has(t)).length
+      if (coOccurrenceCount > 0) {
+        const coOccurrenceBonus = Math.min(coOccurrenceCount * 0.03, 0.06)
+        score += coOccurrenceBonus
+        factors.coOccurrenceBonus = coOccurrenceBonus
+      }
+    }
+
+    // b. 风格一致性：描述长度和用词复杂度对比
+    if (candidate.description && existing.description) {
+      const candidateDescLen = cleanText(candidate.description).length
+      const existingDescLen = cleanText(existing.description).length
+
+      if (candidateDescLen > 0 && existingDescLen > 0) {
+        const lengthRatio = Math.min(candidateDescLen, existingDescLen) / Math.max(candidateDescLen, existingDescLen)
+        // 长度比例相近 → 风格一致
+        if (lengthRatio >= 0.5) {
+          score += 0.02
+          factors.genreConsistency = 0.02
+        }
+      }
+    }
+  }
+
   return { score, factors }
 }
 
@@ -475,6 +531,7 @@ function scoreWorldEntryMatch(
   existing: WorldEntryRow,
   candidateKeys: string[],
   existingKeys: string[],
+  context?: ExtractionMatchContext,
 ): { score: number; factors: Record<string, number> } {
   const factors: Record<string, number> = {}
   let score = 0
@@ -523,6 +580,46 @@ function scoreWorldEntryMatch(
     score += Math.min(candidate.confidence * FACTOR_WEIGHTS.confidence, 0.08)
   }
 
+  // === 上下文感知评分增强 ===
+  if (context) {
+    // c. 结构性角色匹配：检查 category 层级
+    const existingEntries = context.allExistingWorldEntries ?? []
+    const candidateCat = normalizeEntityKey(candidate.category)
+    const existingCat = normalizeEntityKey(existing.category)
+
+    // 层级关系定义 (parent -> children)
+    const categoryHierarchy: Record<string, string[]> = {
+      location: ['city', 'building', 'region', 'landmark', 'room'],
+      faction: ['clan', 'guild', 'army', 'organization'],
+      person: ['npc', 'historicalfigure', 'legend'],
+    }
+
+    if (candidateCat === existingCat || categoryCompatible) {
+      // 检查是否是已知子类匹配
+      const parentCategory = Object.keys(categoryHierarchy).find(
+        (parent) =>
+          (candidateCat === parent || existingCat === parent) &&
+          (categoryHierarchy[parent].includes(candidateCat) || categoryHierarchy[parent].includes(existingCat)),
+      )
+      if (parentCategory) {
+        score += 0.03
+        factors.structuralRoleMatch = 0.03
+      }
+    }
+
+    // a. 共现奖励：检查关键词是否指向已知世界书条目
+    if (existingEntries.length > 0) {
+      const knownEntryNames = new Set(existingEntries.map((e) => normalizeEntityKey(e.name)))
+      const hasCoOccurrence = candidate.keywords.some(
+        (kw) => normalizeEntityKey(kw) !== normalizeEntityKey(candidate.name) && knownEntryNames.has(normalizeEntityKey(kw)),
+      )
+      if (hasCoOccurrence) {
+        score += 0.04
+        factors.coOccurrenceBonus = 0.04
+      }
+    }
+  }
+
   return { score, factors }
 }
 
@@ -532,6 +629,7 @@ function scoreEventMatch(
   candidateKeys: string[],
   existingKeys: string[],
   sourceChapter?: string,
+  context?: ExtractionMatchContext,
 ): { score: number; factors: Record<string, number> } {
   const factors: Record<string, number> = {}
   let score = 0
@@ -582,6 +680,25 @@ function scoreEventMatch(
 
   if (candidate.confidence > 0) {
     score += Math.min(candidate.confidence * FACTOR_WEIGHTS.confidence, 0.08)
+  }
+
+  // === 上下文感知评分增强 ===
+  if (context) {
+    // a. 共现奖励：事件关键词指向已知实体
+    const knownCharacters = context.allExistingCharacters ?? []
+    const knownWorldEntries = context.allExistingWorldEntries ?? []
+    if (knownCharacters.length > 0 || knownWorldEntries.length > 0) {
+      const knownCharNames = new Set(knownCharacters.map((c) => normalizeEntityKey(c.name)))
+      const knownEntryNames = new Set(knownWorldEntries.map((e) => normalizeEntityKey(e.name)))
+      const coOccurrenceCount = candidate.keywords.filter(
+        (kw) => knownCharNames.has(normalizeEntityKey(kw)) || knownEntryNames.has(normalizeEntityKey(kw)),
+      ).length
+      if (coOccurrenceCount > 0) {
+        const coOccurrenceBonus = Math.min(coOccurrenceCount * 0.03, 0.06)
+        score += coOccurrenceBonus
+        factors.coOccurrenceBonus = coOccurrenceBonus
+      }
+    }
   }
 
   return { score, factors }
@@ -687,6 +804,144 @@ function calculateTextOverlap(left: string | null | undefined, right: string | n
 function looksLikeSupplementalText(value: string) {
   const normalized = cleanText(value)
   return ['也是', '并且', '同时', '此外', '另外', '亦是', '还是'].some((prefix) => normalized.startsWith(prefix))
+}
+
+/**
+ * 语义冲突检测
+ *
+ * 使用 CJK 词组重叠率 + token 集相似度的加权融合，
+ * 区分"补充性增量"（无冲突）和"矛盾性修改"（有冲突）。
+ *
+ * @returns { hasConflict: boolean, score: number, reason?: string }
+ */
+export function detectSemanticConflict(
+  current: string | null | undefined,
+  suggested: string | null | undefined,
+): { hasConflict: boolean; score: number; reason?: string } {
+  const currentText = cleanText(current)
+  const suggestedText = cleanText(suggested)
+
+  if (!currentText || !suggestedText) {
+    return { hasConflict: false, score: 0, reason: '无现有文本或建议文本' }
+  }
+
+  // 包含关系 — 增量补充
+  if (currentText.includes(suggestedText)) {
+    return { hasConflict: false, score: 0, reason: '建议文本是现有文本的子集' }
+  }
+  if (suggestedText.includes(currentText)) {
+    return { hasConflict: false, score: 0, reason: '建议文本是现有文本的超集（增量补充）' }
+  }
+
+  // 补充性标记词检测
+  if (looksLikeSupplementalText(suggestedText)) {
+    return { hasConflict: false, score: 0.1, reason: '建议文本以补充标记词开头' }
+  }
+
+  // CJK 词组重叠率
+  const cjkSim = calculateCJKPhraseSimilarity(
+    normalizeEntityKey(currentText),
+    normalizeEntityKey(suggestedText),
+  )
+
+  // Token 集相似度
+  const tokenSim = calculateTokenSetSimilarity(currentText, suggestedText)
+
+  // 文本重叠率
+  const overlapScore = calculateTextOverlap(currentText, suggestedText)
+
+  // 加权融合（CJK 词组 0.4 + token 集 0.35 + 字重叠 0.25）
+  const weightedScore = cjkSim * 0.4 + tokenSim * 0.35 + overlapScore * 0.25
+
+  // 高相似度 → 无冲突（同一内容的不同表述）
+  if (weightedScore >= 0.45) {
+    return { hasConflict: false, score: weightedScore, reason: '内容高度相似，属于不同表述' }
+  }
+
+  // 中等相似度 → 弱冲突（表述差异）
+  if (weightedScore >= 0.25) {
+    return { hasConflict: true, score: weightedScore, reason: '内容部分重叠，可能存在表述差异' }
+  }
+
+  // 低相似度 → 明确冲突
+  return { hasConflict: true, score: weightedScore, reason: '内容差异显著，可能为矛盾性修改' }
+}
+
+/**
+ * 冲突严重度分类
+ *
+ * 根据字段类型、实体类型和冲突性质，将冲突分级：
+ * - critical: 事实冲突（人名、地点、时间线矛盾）
+ * - warning: 描述差异（性格、外貌不同描述）
+ * - info: 细节补充（不矛盾但表述不同）
+ */
+export function classifyConflictSeverity(
+  field: string,
+  current: unknown,
+  suggested: unknown,
+  entityType: ExtractionEntityType,
+): MatchSeverity {
+  // 事实性字段 → critical
+  const criticalFields = new Set([
+    'name',
+    'status',
+    'firstAppear',
+    'lastAppear',
+    'category',
+    'sourceChapter',
+    'title',
+  ])
+
+  // 描述性字段 → warning
+  const warningFields = new Set([
+    'description',
+    'personality',
+    'summary',
+    'arcSummary',
+    'content',
+  ])
+
+  // 关系字段特殊处理
+  if (field.startsWith('relationships.')) {
+    // 关系指向的 target 变化 → critical
+    // 关系类型（relation）变化 → critical  
+    return 'critical'
+  }
+
+  if (criticalFields.has(field)) {
+    // 名字变化对任何实体类型都是 critical
+    if (field === 'name' || field === 'title') {
+      return 'critical'
+    }
+    // firstAppear/lastAppear 对角色是 critical
+    if ((field === 'firstAppear' || field === 'lastAppear') && entityType === 'character') {
+      return 'critical'
+    }
+    // category 对世界书是 critical
+    if (field === 'category' && entityType === 'world_entry') {
+      return 'critical'
+    }
+    // sourceChapter 对事件是 critical
+    if (field === 'sourceChapter' && entityType === 'event') {
+      return 'critical'
+    }
+    return 'warning'
+  }
+
+  if (warningFields.has(field)) {
+    // 描述性冲突，检测语义差异程度
+    const currentStr = typeof current === 'string' ? current : String(current ?? '')
+    const suggestedStr = typeof suggested === 'string' ? suggested : String(suggested ?? '')
+    const conflictResult = detectSemanticConflict(currentStr, suggestedStr)
+
+    if (conflictResult.hasConflict && conflictResult.score < 0.15) {
+      // 严重语义分歧 → warning
+      return 'warning'
+    }
+    return 'info'
+  }
+
+  return 'info'
 }
 
 function hasMeaningfulValueConflict(current: string | null | undefined, suggested: string | null | undefined) {
@@ -1070,18 +1325,114 @@ export function buildExtractionMessages(input: {
   ]
 }
 
+/**
+ * 层次化实体消歧
+ *
+ * 当多个候选匹配分数接近时（差距 ≤ 0.06），启用二级消歧因子：
+ * - Narrative context score: 检查候选实体的描述是否提到同章节的其他实体
+ * - Role classification: 基于描述长度和信息密度判断角色类型
+ * - Temporal proximity: 检查时间线一致性
+ */
+export function disambiguateCloseMatches(
+  matches: CloseMatch<CharacterRow | WorldEntryRow | NovelEventRow>[],
+  context: DisambiguateContext,
+): CloseMatch<CharacterRow | WorldEntryRow | NovelEventRow> {
+  if (matches.length <= 1) {
+    return matches[0]
+  }
+
+  const allCharacters = context.allExistingCharacters ?? []
+  const chapterTitle = context.chapterTitle ?? ''
+
+  // 计算每个候选的消歧加成
+  const scoredMatches = matches.map((m) => {
+    let bonus = 0
+
+    // a. Narrative context score: 候选实体的描述提到同章节其他实体
+    const matchEntity = m.match as CharacterRow
+    if (matchEntity && 'description' in matchEntity && chapterTitle) {
+      const desc = matchEntity.description ?? ''
+      for (const char of allCharacters) {
+        if (char.id !== matchEntity.id && desc.includes(char.name)) {
+          bonus += 0.03
+        }
+      }
+    }
+
+    // b. Role classification: 基于描述长度和信息密度
+    if (matchEntity && 'description' in matchEntity && 'personality' in matchEntity) {
+      const role = classifyCharacterRole(matchEntity)
+      // 候选匹配中角色类型一致性加分
+      const sameRoleCount = matches.filter((other) => {
+        if (other.match === m.match) return false
+        const otherEntity = other.match as CharacterRow
+        return otherEntity && 'description' in otherEntity && classifyCharacterRole(otherEntity) === role
+      }).length
+      if (sameRoleCount > 0) {
+        bonus += 0.02 * sameRoleCount
+      }
+    }
+
+    // c. Temporal proximity: 时间线一致性
+    if (matchEntity && 'first_appear' in matchEntity && 'last_appear' in matchEntity) {
+      const firstAppear = matchEntity.first_appear ?? ''
+      const lastAppear = matchEntity.last_appear ?? ''
+      if (chapterTitle && firstAppear && lastAppear) {
+        // 如果章节标题与 first_appear 或 last_appear 匹配
+        const chapterNorm = normalizeEntityKey(chapterTitle)
+        const firstNorm = normalizeEntityKey(firstAppear)
+        const lastNorm = normalizeEntityKey(lastAppear)
+        if (chapterNorm === firstNorm || chapterNorm === lastNorm) {
+          bonus += 0.04
+        }
+      }
+    }
+
+    return { ...m, score: m.score + bonus }
+  })
+
+  // 按调整后分数排序，返回最佳匹配
+  scoredMatches.sort((a, b) => b.score - a.score)
+  return scoredMatches[0]
+}
+
+/**
+ * 角色类型分类
+ * 基于描述长度和信息密度判断：主角 / 配角 / 龙套
+ */
+function classifyCharacterRole(entity: CharacterRow): 'protagonist' | 'supporting' | 'extra' {
+  const descLen = (entity.description ?? '').length
+  const personalityLen = (entity.personality ?? '').length
+  const arcLen = (entity.arc_summary ?? '').length
+  const totalLen = descLen + personalityLen + arcLen
+
+  if (totalLen >= 200) return 'protagonist'
+  if (totalLen >= 80) return 'supporting'
+  return 'extra'
+}
+
 export function findMatchingCharacter(
   candidate: ExtractionCharacterCandidate,
   existingCharacters: CharacterRow[],
+  context?: DisambiguateContext,
 ) {
   const candidateKeys = collectCharacterIdentityKeys([candidate.name, ...candidate.aliases])
   let bestMatch: CharacterRow | null = null
   let bestScore = 0
   let bestDiagnostic: MatchDiagnostic | null = null
+  const closeMatches: CloseMatch<CharacterRow>[] = []
 
   for (const item of existingCharacters) {
     const existingKeys = collectCharacterIdentityKeys([item.name, ...item.aliases])
-    const { score, factors } = scoreCharacterMatch(candidate, item, candidateKeys, existingKeys)
+    const matchContext: ExtractionMatchContext | undefined = context
+      ? {
+          chapterTitle: context.chapterTitle,
+          allExistingCharacters: context.allExistingCharacters,
+          allExistingWorldEntries: context.allExistingWorldEntries,
+          allExistingEvents: context.allExistingEvents,
+        }
+      : undefined
+    const { score, factors } = scoreCharacterMatch(candidate, item, candidateKeys, existingKeys, matchContext)
 
     if (score > bestScore) {
       bestScore = score
@@ -1091,6 +1442,34 @@ export function findMatchingCharacter(
         threshold: SCORE_THRESHOLDS.character.normal,
         factors,
         matched: score >= SCORE_THRESHOLDS.character.normal,
+      }
+    }
+
+    // 收集接近的匹配（差距 ≤ 0.06）
+    if (score >= bestScore - 0.06) {
+      closeMatches.push({ match: item, score, factors })
+    }
+  }
+
+  // 有多个接近候选时启用消歧
+  if (context && closeMatches.length > 1) {
+    const filtered = closeMatches.filter((m) => m.match !== bestMatch)
+    if (filtered.length > 0) {
+      // 只对接近的候选项进行消歧
+      const disambigMatches = [
+        { match: bestMatch!, score: bestScore, factors: bestDiagnostic?.factors ?? {} },
+        ...filtered,
+      ]
+      const best = disambiguateCloseMatches(disambigMatches, context)
+      if (best.match !== bestMatch) {
+        bestMatch = best.match as CharacterRow
+        bestScore = best.score
+        bestDiagnostic = {
+          score: best.score,
+          threshold: SCORE_THRESHOLDS.character.normal,
+          factors: best.factors,
+          matched: best.score >= SCORE_THRESHOLDS.character.normal,
+        }
       }
     }
   }
@@ -1101,15 +1480,25 @@ export function findMatchingCharacter(
 export function findMatchingCharacterWithDiagnostic(
   candidate: ExtractionCharacterCandidate,
   existingCharacters: CharacterRow[],
+  context?: DisambiguateContext,
 ): { match: CharacterRow | null; diagnostic: MatchDiagnostic | null } {
   const candidateKeys = collectCharacterIdentityKeys([candidate.name, ...candidate.aliases])
   let bestMatch: CharacterRow | null = null
   let bestScore = 0
   let bestDiagnostic: MatchDiagnostic | null = null
+  const closeMatches: CloseMatch<CharacterRow>[] = []
 
   for (const item of existingCharacters) {
     const existingKeys = collectCharacterIdentityKeys([item.name, ...item.aliases])
-    const { score, factors } = scoreCharacterMatch(candidate, item, candidateKeys, existingKeys)
+    const matchContext: ExtractionMatchContext | undefined = context
+      ? {
+          chapterTitle: context.chapterTitle,
+          allExistingCharacters: context.allExistingCharacters,
+          allExistingWorldEntries: context.allExistingWorldEntries,
+          allExistingEvents: context.allExistingEvents,
+        }
+      : undefined
+    const { score, factors } = scoreCharacterMatch(candidate, item, candidateKeys, existingKeys, matchContext)
 
     if (score > bestScore) {
       bestScore = score
@@ -1121,6 +1510,31 @@ export function findMatchingCharacterWithDiagnostic(
         matched: score >= SCORE_THRESHOLDS.character.normal,
       }
     }
+
+    if (score >= bestScore - 0.06) {
+      closeMatches.push({ match: item, score, factors })
+    }
+  }
+
+  if (context && closeMatches.length > 1 && bestMatch) {
+    const filtered = closeMatches.filter((m) => m.match !== bestMatch)
+    if (filtered.length > 0) {
+      const disambigMatches = [
+        { match: bestMatch, score: bestScore, factors: bestDiagnostic?.factors ?? {} },
+        ...filtered,
+      ]
+      const best = disambiguateCloseMatches(disambigMatches, context)
+      if (best.match !== bestMatch) {
+        bestMatch = best.match as CharacterRow
+        bestScore = best.score
+        bestDiagnostic = {
+          score: best.score,
+          threshold: SCORE_THRESHOLDS.character.normal,
+          factors: best.factors,
+          matched: best.score >= SCORE_THRESHOLDS.character.normal,
+        }
+      }
+    }
   }
 
   return { match: bestScore >= SCORE_THRESHOLDS.character.normal ? bestMatch : null, diagnostic: bestDiagnostic }
@@ -1129,10 +1543,12 @@ export function findMatchingCharacterWithDiagnostic(
 export function findMatchingWorldEntry(
   candidate: ExtractionWorldEntryCandidate,
   existingEntries: WorldEntryRow[],
+  context?: DisambiguateContext,
 ) {
   const candidateKeys = collectNormalizedKeys([candidate.name, ...candidate.keywords])
   let bestMatch: WorldEntryRow | null = null
   let bestScore = 0
+  const closeMatches: CloseMatch<WorldEntryRow>[] = []
 
   for (const item of existingEntries) {
     if (normalizeEntityKey(item.category) === 'event') {
@@ -1140,11 +1556,35 @@ export function findMatchingWorldEntry(
     }
 
     const existingKeys = collectNormalizedKeys([item.name, ...item.keywords])
-    const { score } = scoreWorldEntryMatch(candidate, item, candidateKeys, existingKeys)
+    const matchContext: ExtractionMatchContext | undefined = context
+      ? {
+          chapterTitle: context.chapterTitle,
+          allExistingCharacters: context.allExistingCharacters,
+          allExistingWorldEntries: context.allExistingWorldEntries,
+          allExistingEvents: context.allExistingEvents,
+        }
+      : undefined
+    const { score, factors } = scoreWorldEntryMatch(candidate, item, candidateKeys, existingKeys, matchContext)
 
     if (score > bestScore) {
       bestScore = score
       bestMatch = item
+    }
+
+    if (score >= bestScore - 0.06) {
+      closeMatches.push({ match: item, score, factors })
+    }
+  }
+
+  if (context && closeMatches.length > 1 && bestMatch) {
+    const filtered = closeMatches.filter((m) => m.match !== bestMatch)
+    if (filtered.length > 0) {
+      const disambigMatches = [{ match: bestMatch, score: bestScore, factors: {} }, ...filtered]
+      const best = disambiguateCloseMatches(disambigMatches, context)
+      if (best.match !== bestMatch) {
+        bestMatch = best.match as WorldEntryRow
+        bestScore = best.score
+      }
     }
   }
 
@@ -1154,11 +1594,13 @@ export function findMatchingWorldEntry(
 export function findMatchingWorldEntryWithDiagnostic(
   candidate: ExtractionWorldEntryCandidate,
   existingEntries: WorldEntryRow[],
+  context?: DisambiguateContext,
 ): { match: WorldEntryRow | null; diagnostic: MatchDiagnostic | null } {
   const candidateKeys = collectNormalizedKeys([candidate.name, ...candidate.keywords])
   let bestMatch: WorldEntryRow | null = null
   let bestScore = 0
   let bestDiagnostic: MatchDiagnostic | null = null
+  const closeMatches: CloseMatch<WorldEntryRow>[] = []
 
   for (const item of existingEntries) {
     if (normalizeEntityKey(item.category) === 'event') {
@@ -1166,7 +1608,15 @@ export function findMatchingWorldEntryWithDiagnostic(
     }
 
     const existingKeys = collectNormalizedKeys([item.name, ...item.keywords])
-    const { score, factors } = scoreWorldEntryMatch(candidate, item, candidateKeys, existingKeys)
+    const matchContext: ExtractionMatchContext | undefined = context
+      ? {
+          chapterTitle: context.chapterTitle,
+          allExistingCharacters: context.allExistingCharacters,
+          allExistingWorldEntries: context.allExistingWorldEntries,
+          allExistingEvents: context.allExistingEvents,
+        }
+      : undefined
+    const { score, factors } = scoreWorldEntryMatch(candidate, item, candidateKeys, existingKeys, matchContext)
 
     if (score > bestScore) {
       bestScore = score
@@ -1178,6 +1628,31 @@ export function findMatchingWorldEntryWithDiagnostic(
         matched: score >= SCORE_THRESHOLDS.worldEntry.normal,
       }
     }
+
+    if (score >= bestScore - 0.06) {
+      closeMatches.push({ match: item, score, factors })
+    }
+  }
+
+  if (context && closeMatches.length > 1 && bestMatch) {
+    const filtered = closeMatches.filter((m) => m.match !== bestMatch)
+    if (filtered.length > 0) {
+      const disambigMatches = [
+        { match: bestMatch, score: bestScore, factors: bestDiagnostic?.factors ?? {} },
+        ...filtered,
+      ]
+      const best = disambiguateCloseMatches(disambigMatches, context)
+      if (best.match !== bestMatch) {
+        bestMatch = best.match as WorldEntryRow
+        bestScore = best.score
+        bestDiagnostic = {
+          score: best.score,
+          threshold: SCORE_THRESHOLDS.worldEntry.normal,
+          factors: best.factors,
+          matched: best.score >= SCORE_THRESHOLDS.worldEntry.normal,
+        }
+      }
+    }
   }
 
   return { match: bestScore >= SCORE_THRESHOLDS.worldEntry.normal ? bestMatch : null, diagnostic: bestDiagnostic }
@@ -1187,18 +1662,44 @@ export function findMatchingEvent(
   candidate: ExtractionEventCandidate,
   existingEntries: NovelEventRow[],
   sourceChapter?: string,
+  context?: DisambiguateContext,
 ) {
   const candidateKeys = collectNormalizedKeys([candidate.title, ...candidate.keywords])
   let bestMatch: NovelEventRow | null = null
   let bestScore = 0
+  const closeMatches: CloseMatch<NovelEventRow>[] = []
 
   for (const item of existingEntries) {
     const existingKeys = collectNormalizedKeys([item.title, ...item.keywords])
-    const { score } = scoreEventMatch(candidate, item, candidateKeys, existingKeys, sourceChapter)
+    const matchContext: ExtractionMatchContext | undefined = context
+      ? {
+          chapterTitle: context.chapterTitle,
+          allExistingCharacters: context.allExistingCharacters,
+          allExistingWorldEntries: context.allExistingWorldEntries,
+          allExistingEvents: context.allExistingEvents,
+        }
+      : undefined
+    const { score, factors } = scoreEventMatch(candidate, item, candidateKeys, existingKeys, sourceChapter, matchContext)
 
     if (score > bestScore) {
       bestScore = score
       bestMatch = item
+    }
+
+    if (score >= bestScore - 0.06) {
+      closeMatches.push({ match: item, score, factors })
+    }
+  }
+
+  if (context && closeMatches.length > 1 && bestMatch) {
+    const filtered = closeMatches.filter((m) => m.match !== bestMatch)
+    if (filtered.length > 0) {
+      const disambigMatches = [{ match: bestMatch, score: bestScore, factors: {} }, ...filtered]
+      const best = disambiguateCloseMatches(disambigMatches, context)
+      if (best.match !== bestMatch) {
+        bestMatch = best.match as NovelEventRow
+        bestScore = best.score
+      }
     }
   }
 
@@ -1209,15 +1710,25 @@ export function findMatchingEventWithDiagnostic(
   candidate: ExtractionEventCandidate,
   existingEntries: NovelEventRow[],
   sourceChapter?: string,
+  context?: DisambiguateContext,
 ): { match: NovelEventRow | null; diagnostic: MatchDiagnostic | null } {
   const candidateKeys = collectNormalizedKeys([candidate.title, ...candidate.keywords])
   let bestMatch: NovelEventRow | null = null
   let bestScore = 0
   let bestDiagnostic: MatchDiagnostic | null = null
+  const closeMatches: CloseMatch<NovelEventRow>[] = []
 
   for (const item of existingEntries) {
     const existingKeys = collectNormalizedKeys([item.title, ...item.keywords])
-    const { score, factors } = scoreEventMatch(candidate, item, candidateKeys, existingKeys, sourceChapter)
+    const matchContext: ExtractionMatchContext | undefined = context
+      ? {
+          chapterTitle: context.chapterTitle,
+          allExistingCharacters: context.allExistingCharacters,
+          allExistingWorldEntries: context.allExistingWorldEntries,
+          allExistingEvents: context.allExistingEvents,
+        }
+      : undefined
+    const { score, factors } = scoreEventMatch(candidate, item, candidateKeys, existingKeys, sourceChapter, matchContext)
 
     if (score > bestScore) {
       bestScore = score
@@ -1227,6 +1738,31 @@ export function findMatchingEventWithDiagnostic(
         threshold: SCORE_THRESHOLDS.event.normal,
         factors,
         matched: score >= SCORE_THRESHOLDS.event.normal,
+      }
+    }
+
+    if (score >= bestScore - 0.06) {
+      closeMatches.push({ match: item, score, factors })
+    }
+  }
+
+  if (context && closeMatches.length > 1 && bestMatch) {
+    const filtered = closeMatches.filter((m) => m.match !== bestMatch)
+    if (filtered.length > 0) {
+      const disambigMatches = [
+        { match: bestMatch, score: bestScore, factors: bestDiagnostic?.factors ?? {} },
+        ...filtered,
+      ]
+      const best = disambiguateCloseMatches(disambigMatches, context)
+      if (best.match !== bestMatch) {
+        bestMatch = best.match as NovelEventRow
+        bestScore = best.score
+        bestDiagnostic = {
+          score: best.score,
+          threshold: SCORE_THRESHOLDS.event.normal,
+          factors: best.factors,
+          matched: best.score >= SCORE_THRESHOLDS.event.normal,
+        }
       }
     }
   }

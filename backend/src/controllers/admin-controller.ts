@@ -118,6 +118,33 @@ export const adminController = {
     reply.send(await adminService.listConfig())
   },
 
+  async usageReport(request: FastifyRequest, reply: FastifyReply) {
+    const query = z.object({
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      granularity: z.enum(['hour', 'day', 'week', 'month']).default('day'),
+    }).parse(request.query)
+    reply.send(await adminService.getUsageReport(query))
+  },
+
+  async usageReportExport(request: FastifyRequest, reply: FastifyReply) {
+    const query = z.object({
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+    }).parse(request.query)
+    const csv = await adminService.exportUsageReportCsv({
+      ...query,
+      granularity: 'day',
+    })
+    reply.header('Content-Type', 'text/csv; charset=utf-8')
+    reply.header('Content-Disposition', `attachment; filename="usage-report-${new Date().toISOString().slice(0, 10)}.csv"`)
+    reply.send(csv)
+  },
+
+  async reportSummary(_request: FastifyRequest, reply: FastifyReply) {
+    reply.send(await adminService.getSummary())
+  },
+
   async updateConfig(request: FastifyRequest, reply: FastifyReply) {
     const body = z.object({
       key: z.string().min(1),

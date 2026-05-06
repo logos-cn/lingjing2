@@ -26,6 +26,53 @@ import { hashPassword } from '../utils/password.js'
 import { AppError } from '../utils/errors.js'
 import type { SystemConfigValue } from '../types/domain.js'
 import { usageService } from './usage-service.js'
+import { toIsoString } from '../utils/time.js'
+
+export type ReportGranularity = 'hour' | 'day' | 'week' | 'month'
+
+export interface UsageReportQuery {
+  startDate?: string
+  endDate?: string
+  granularity: ReportGranularity
+}
+
+export interface UsageReportBucket {
+  period: string
+  tokenUsage: number
+  apiCalls: number
+  activeUsers: number
+}
+
+export interface UsageReportResult {
+  granularity: ReportGranularity
+  buckets: UsageReportBucket[]
+  totals: {
+    tokenUsage: number
+    apiCalls: number
+    activeUsers: number
+  }
+}
+
+export interface ReportSummary {
+  novelCount: number
+  chapterCount: number
+  userCount: number
+  avgWordCount: number
+  totalWordCount: number
+  avgChaptersPerNovel: number
+  novelsByStatus: Record<string, number>
+  topNovelsByChapters: Array<{ novelId: string; novelTitle: string; chapterCount: number; wordCount: number }>
+  topActiveUsers: Array<{ userId: string; username: string; novelCount: number; chapterCount: number }>
+  weeklyTrend: Array<{ date: string; tokens: number; calls: number }>
+  growthRate: {
+    novelsLastWeek: number
+    chaptersLastWeek: number
+    usersLastWeek: number
+    novelsThisWeek: number
+    chaptersThisWeek: number
+    usersThisWeek: number
+  }
+}
 
 interface AuditActor {
   operatorId: string | null
@@ -349,6 +396,228 @@ export const adminService = {
       })
     }
     return toSystemConfigDto(row)
+  },
+
+  async getUsageReport(query: UsageReportQuery): Promise<UsageReportResult> {
+    const granularity = query.granularity
+    const startDate = query.startDate ? new Date(query.startDate) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+    const endDate = query.endDate ? new Date(query.endDate) : new Date()
+
+    const truncExpr = granularity === 'hour'
+      ? "date_trunc('hour', created_at)"
+      : granularity === 'day'
+        ? "date_trunc('day', created_at)"
+        : granularity === 'week'
+          ? "date_trunc('week', created_at)"
+          : "date_trunc('month', created_at)"
+
+    const rows = await getDb()('usage_logs')
+      .select(
+        getDb().raw(`${truncExpr} as period`),
+        getDb().raw('COALESCE(SUM(total_tokens), 0)::integer as token_usage'),
+        getDb().raw('COUNT(*)::integer as api_calls'),
+        getDb().raw('COUNT(DISTINCT user_id)::integer as active_users'),
+      )
+      .where('created_at', '>=', startDate)
+      .where('created_at', '<', endDate)
+      .groupByRaw('period')
+      .orderBy('period', 'asc')
+
+    const buckets: UsageReportBucket[] = (rows as Array<{
+      period: Date
+      token_usage: number
+      api_calls: number
+      active_users: number
+    }>).map((row) => ({
+      period: toIsoString(row.period),
+      tokenUsage: row.token_usage,
+      apiCalls: row.api_calls,
+      activeUsers: row.active_users,
+    }))
+
+    const totals = {
+      tokenUsage: buckets.reduce((sum, b) => sum + b.tokenUsage, 0),
+      apiCalls: buckets.reduce((sum, b) => sum + b.apiCalls, 0),
+      activeUsers: new Set(
+        (await getDb()('usage_logs')
+          .distinct('user_id')
+          .where('created_at', '>=', startDate)
+          .where('created_at', '<', endDate)
+          .select('user_id') as Array<{ user_id: string }>)
+      ).size,
+    }
+
+    return { granularity, buckets, totals }
+  },
+
+  async exportUsageReportCsv(query: UsageReportQuery): Promise<string> {
+    const report = await this.getUsageReport(query)
+    const header = 'period,tokenUsage,apiCalls,activeUsers'
+    const rows = report.buckets.map(
+      (b) => `${b.period},${b.tokenUsage},${b.apiCalls},${b.activeUsers}`,
+    )
+    return [header, ...rows].join('\n')
+  },
+
+  async getSummary(): Promise<ReportSummary> {
+    const now = new Date()
+    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000)
+
+    const [
+      novelCount,
+      chapterCount,
+      userCount,
+      wordStats,
+      novelsByStatusRows,
+      topNovels,
+      topUsers,
+      weeklyTrendRows,
+      lastWeekStats,
+      thisWeekStats,
+    ] = await Promise.all([
+      getDb()('novels').count<{ count: string }>('id as count').first(),
+      getDb()('chapters').count<{ count: string }>('id as count').first(),
+      getDb()('users').count<{ count: string }>('id as count').first(),
+      getDb()('chapters')
+        .select(
+          getDb().raw('COALESCE(AVG(word_count), 0)::float as avg_words'),
+          getDb().raw('COALESCE(SUM(word_count), 0)::bigint as total_words'),
+        )
+        .first(),
+      getDb()('novels')
+        .select('status')
+        .groupBy('status')
+        .count<Array<{ status: string; count: string }>>('id as count'),
+      getDb()('chapters')
+        .join('novels', 'novels.id', 'chapters.novel_id')
+        .select(
+          'chapters.novel_id',
+          'novels.title as novel_title',
+        )
+        .groupBy('chapters.novel_id', 'novels.title')
+        .count<Array<{
+          novel_id: string
+          novel_title: string
+          count: string
+        }>>('chapters.id as count')
+        .sum<Array<{
+          novel_id: string
+          novel_title: string
+          count: string
+          sum: string
+        }>>('chapters.word_count as sum')
+        .orderBy('count', 'desc')
+        .limit(5),
+      getDb()('novels')
+        .join('users', 'users.id', 'novels.user_id')
+        .select('novels.user_id', 'users.username')
+        .groupBy('novels.user_id', 'users.username')
+        .count<Array<{
+          user_id: string
+          username: string
+          novel_count: string
+        }>>('novels.id as novel_count')
+        .sum<Array<{
+          user_id: string
+          username: string
+          novel_count: string
+          chapter_sum: string
+        }>>(
+          getDb().raw(
+            '(SELECT COUNT(*) FROM chapters WHERE chapters.novel_id IN (SELECT id FROM novels WHERE novels.user_id = novels.user_id)) as chapter_sum',
+          ),
+        )
+        .orderBy('novel_count', 'desc')
+        .limit(5),
+      getDb()('usage_logs')
+        .select(
+          getDb().raw("date_trunc('day', created_at) as date"),
+          getDb().raw('COALESCE(SUM(total_tokens), 0)::integer as tokens'),
+          getDb().raw('COUNT(*)::integer as calls'),
+        )
+        .where('created_at', '>=', oneWeekAgo)
+        .where('created_at', '<', now)
+        .groupByRaw('date')
+        .orderBy('date', 'asc'),
+      Promise.all([
+        getDb()('novels').where('created_at', '>=', twoWeeksAgo).where('created_at', '<', oneWeekAgo).count<{ count: string }>('id as count').first(),
+        getDb()('chapters').where('created_at', '>=', twoWeeksAgo).where('created_at', '<', oneWeekAgo).count<{ count: string }>('id as count').first(),
+        getDb()('users').where('created_at', '>=', twoWeeksAgo).where('created_at', '<', oneWeekAgo).count<{ count: string }>('id as count').first(),
+      ]),
+      Promise.all([
+        getDb()('novels').where('created_at', '>=', oneWeekAgo).where('created_at', '<', now).count<{ count: string }>('id as count').first(),
+        getDb()('chapters').where('created_at', '>=', oneWeekAgo).where('created_at', '<', now).count<{ count: string }>('id as count').first(),
+        getDb()('users').where('created_at', '>=', oneWeekAgo).where('created_at', '<', now).count<{ count: string }>('id as count').first(),
+      ]),
+    ])
+
+    // Fix top users - use a simpler query
+    const topActiveUsersRows = await getDb()('novels')
+      .join('users', 'users.id', 'novels.user_id')
+      .leftJoin('chapters', 'chapters.novel_id', 'novels.id')
+      .select(
+        'novels.user_id',
+        'users.username',
+      )
+      .groupBy('novels.user_id', 'users.username')
+      .count<Array<{
+        user_id: string
+        username: string
+        novel_count: string
+        chapter_count: string
+      }>>('DISTINCT novels.id as novel_count')
+      .count<Array<{
+        user_id: string
+        username: string
+        novel_count: string
+        chapter_count: string
+      }>>('chapters.id as chapter_count')
+      .orderBy('chapter_count', 'desc')
+      .limit(5)
+
+    return {
+      novelCount: Number(novelCount?.count ?? 0),
+      chapterCount: Number(chapterCount?.count ?? 0),
+      userCount: Number(userCount?.count ?? 0),
+      avgWordCount: Math.round(Number(wordStats?.avg_words ?? 0) * 100) / 100,
+      totalWordCount: Number(wordStats?.total_words ?? 0),
+      avgChaptersPerNovel: Number(novelCount?.count ?? 1) > 0
+        ? Number(chapterCount?.count ?? 0) / Number(novelCount?.count ?? 1)
+        : 0,
+      novelsByStatus: Object.fromEntries(
+        novelsByStatusRows.map((r) => [r.status, Number(r.count)]),
+      ),
+      topNovelsByChapters: topNovels.map((r) => ({
+        novelId: r.novel_id,
+        novelTitle: r.novel_title,
+        chapterCount: Number(r.count),
+        wordCount: Number(r.sum ?? 0),
+      })),
+      topActiveUsers: topActiveUsersRows.map((r) => ({
+        userId: r.user_id,
+        username: r.username,
+        novelCount: Number(r.novel_count),
+        chapterCount: Number(r.chapter_count),
+      })),
+      weeklyTrend: (weeklyTrendRows as Array<{
+        date: Date
+        tokens: number
+        calls: number
+      }>).map((r) => ({
+        date: toIsoString(r.date).slice(0, 10),
+        tokens: r.tokens,
+        calls: r.calls,
+      })),
+      growthRate: {
+        novelsLastWeek: Number(lastWeekStats[0]?.count ?? 0),
+        chaptersLastWeek: Number(lastWeekStats[1]?.count ?? 0),
+        usersLastWeek: Number(lastWeekStats[2]?.count ?? 0),
+        novelsThisWeek: Number(thisWeekStats[0]?.count ?? 0),
+        chaptersThisWeek: Number(thisWeekStats[1]?.count ?? 0),
+        usersThisWeek: Number(thisWeekStats[2]?.count ?? 0),
+      },
+    }
   },
 
   async logAudit(input: {

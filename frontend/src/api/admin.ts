@@ -62,6 +62,69 @@ export async function listUsage() {
   return data
 }
 
+export interface UsageReportBucket {
+  period: string
+  tokenUsage: number
+  apiCalls: number
+  activeUsers: number
+}
+
+export interface UsageReportResult {
+  granularity: 'hour' | 'day' | 'week' | 'month'
+  buckets: UsageReportBucket[]
+  totals: {
+    tokenUsage: number
+    apiCalls: number
+    activeUsers: number
+  }
+}
+
+export async function getUsageReport(params: {
+  startDate?: string
+  endDate?: string
+  granularity?: 'hour' | 'day' | 'week' | 'month'
+}) {
+  const { data } = await http.get<UsageReportResult>('/api/admin/usage/report', { params })
+  return data
+}
+
+export async function exportUsageReportCsv(params: {
+  startDate?: string
+  endDate?: string
+}) {
+  const response = await http.get('/api/admin/usage/report/export', {
+    params,
+    responseType: 'blob',
+  })
+  return response.data as Blob
+}
+
+export interface ReportSummary {
+  novelCount: number
+  chapterCount: number
+  userCount: number
+  avgWordCount: number
+  totalWordCount: number
+  avgChaptersPerNovel: number
+  novelsByStatus: Record<string, number>
+  topNovelsByChapters: Array<{ novelId: string; novelTitle: string; chapterCount: number; wordCount: number }>
+  topActiveUsers: Array<{ userId: string; username: string; novelCount: number; chapterCount: number }>
+  weeklyTrend: Array<{ date: string; tokens: number; calls: number }>
+  growthRate: {
+    novelsLastWeek: number
+    chaptersLastWeek: number
+    usersLastWeek: number
+    novelsThisWeek: number
+    chaptersThisWeek: number
+    usersThisWeek: number
+  }
+}
+
+export async function getReportSummary() {
+  const { data } = await http.get<ReportSummary>('/api/admin/report/summary')
+  return data
+}
+
 export async function listAudit() {
   const { data } = await http.get<AuditLog[]>('/api/admin/audit')
   return data

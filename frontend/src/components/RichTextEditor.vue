@@ -10,6 +10,11 @@
       <button class="btn btn-ghost btn-sm" :class="{ 'is-active': isNodeActive('blockquote') }" title="Ctrl/Cmd+Shift+B" @click="toggleBlockquote">引用</button>
       <button class="btn btn-ghost btn-sm" :class="{ 'is-active': isNodeActive('bulletList') }" title="Ctrl/Cmd+Shift+8" @click="toggleBullet">列表</button>
       <button class="btn btn-ghost btn-sm" :class="{ 'is-active': isNodeActive('orderedList') }" title="Ctrl/Cmd+Shift+7" @click="toggleOrdered">编号</button>
+      <button class="btn btn-ghost btn-sm" :class="{ 'is-active': isNodeActive('heading', { level: 1 }) }" title="Ctrl/Cmd+Alt+1" @click="toggleHeading1">大标题</button>
+      <button class="btn btn-ghost btn-sm" :class="{ 'is-active': isNodeActive('codeBlock') }" title="Ctrl/Cmd+Shift+C" @click="toggleCodeBlock">代码块</button>
+      <button class="btn btn-ghost btn-sm" :class="{ 'is-active': isMarkActive('underline') }" title="Ctrl/Cmd+U" @click="toggleUnderline">下划线</button>
+      <button class="btn btn-ghost btn-sm" :class="{ 'is-active': isMarkActive('highlight') }" title="Ctrl/Cmd+Shift+H" @click="toggleHighlight">高亮</button>
+      <button class="btn btn-ghost btn-sm" title="Ctrl/Cmd+Space" @click="clearFormatting">清除格式</button>
       <button class="btn btn-ghost btn-sm" title="Alt+Shift+D" @click="insertDivider">分隔线</button>
       <button class="btn btn-ghost btn-sm" title="Ctrl/Cmd+Z" @click="undo">撤销</button>
       <button class="btn btn-ghost btn-sm" title="Ctrl/Cmd+Shift+Z" @click="redo">重做</button>
@@ -25,7 +30,15 @@ import { EditorContent, useEditor } from '@tiptap/vue-3'
 import CharacterCount from '@tiptap/extension-character-count'
 import Placeholder from '@tiptap/extension-placeholder'
 import StarterKit from '@tiptap/starter-kit'
+import Underline from '@tiptap/extension-underline'
+import Highlight from '@tiptap/extension-highlight'
 import { computed, onBeforeUnmount, watch } from 'vue'
+import {
+  plainTextToHtml,
+  plainTextFragmentToHtml,
+  resolveEditorContent,
+  useMarkdownPaste,
+} from '../composables/useMarkdownPaste'
 
 const props = defineProps<{
   modelValue: string
@@ -37,47 +50,6 @@ const emit = defineEmits<{
   (event: 'selection-change', value: { from: number; to: number; text: string }): void
   (event: 'request-save'): void
 }>()
-
-function escapeHtml(text: string) {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
-
-function plainTextToHtml(text: string) {
-  const normalized = text.replace(/\r/g, '').trim()
-  if (!normalized) {
-    return '<p></p>'
-  }
-
-  return normalized
-    .split(/\n{2,}/)
-    .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br />')}</p>`)
-    .join('')
-}
-
-function plainTextFragmentToHtml(text: string) {
-  const normalized = text.replace(/\r/g, '')
-  if (!normalized) {
-    return ''
-  }
-
-  if (!normalized.includes('\n')) {
-    return escapeHtml(normalized)
-  }
-
-  if (!normalized.includes('\n\n')) {
-    return escapeHtml(normalized).replace(/\n/g, '<br />')
-  }
-
-  return normalized
-    .split(/\n{2,}/)
-    .map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, '<br />')}</p>`)
-    .join('')
-}
 
 function transformHtmlTextNodes(html: string, transform: (text: string) => string) {
   if (typeof DOMParser === 'undefined' || typeof NodeFilter === 'undefined') {
@@ -97,14 +69,6 @@ function transformHtmlTextNodes(html: string, transform: (text: string) => strin
   }
 
   return doc.body.innerHTML || '<p></p>'
-}
-
-function isHtmlContent(value: string) {
-  return /<\/?[a-z][\s\S]*>/i.test(value)
-}
-
-function resolveEditorContent(value: string) {
-  return isHtmlContent(value) ? value : plainTextToHtml(value)
 }
 
 function normalizeChineseTypographyText(text: string) {
@@ -155,6 +119,13 @@ const shortcutExtension = Extension.create({
         normalizeChineseTypography()
         return true
       },
+      'Mod-Shift-c': () => editorRef?.chain().focus().toggleCodeBlock().run() ?? false,
+      'Mod-u': () => editorRef?.chain().focus().toggleUnderline().run() ?? false,
+      'Mod-Shift-h': () => editorRef?.chain().focus().toggleHighlight().run() ?? false,
+      'Mod-Space': () => editorRef?.chain().focus().clearNodes().unsetAllMarks().run() ?? false,
+      'Mod-Alt-1': () => editorRef?.chain().focus().toggleHeading({ level: 1 }).run() ?? false,
+      'Mod-Shift->': () => editorRef?.chain().focus().sinkListItem('listItem').run() ?? false,
+      'Mod-Shift-<': () => editorRef?.chain().focus().liftListItem('listItem').run() ?? false,
     }
   },
 })
@@ -167,16 +138,34 @@ function syncHtmlValue() {
   emit('update:modelValue', editor.value.getHTML())
 }
 
+const { transformPastedText } = useMarkdownPaste()
+
 const editor = useEditor({
   content: resolveEditorContent(props.modelValue || ''),
   extensions: [
     StarterKit,
+    Underline,
+    Highlight,
     Placeholder.configure({
       placeholder: props.placeholder ?? '开始写作……',
     }),
     CharacterCount,
     shortcutExtension,
   ],
+  editorProps: {
+    handlePaste(_view, event) {
+      const text = event.clipboardData?.getData('text/plain')
+      if (!text) return false
+      const html = event.clipboardData?.getData('text/html')
+      if (html) return false
+      // transformPastedText runs later in the transform pipeline,
+      // so we let the default paste proceed and transform in transformPasted
+      return false
+    },
+    transformPastedText(text) {
+      return transformPastedText(text)
+    },
+  },
   onCreate: ({ editor }) => {
     editorRef = editor
   },
@@ -246,6 +235,26 @@ function toggleOrdered() {
 
 function insertDivider() {
   editor.value?.chain().focus().insertContent('<hr /><p></p>').run()
+}
+
+function toggleHeading1() {
+  editor.value?.chain().focus().toggleHeading({ level: 1 }).run()
+}
+
+function toggleCodeBlock() {
+  editor.value?.chain().focus().toggleCodeBlock().run()
+}
+
+function toggleUnderline() {
+  editor.value?.chain().focus().toggleUnderline().run()
+}
+
+function toggleHighlight() {
+  editor.value?.chain().focus().toggleHighlight().run()
+}
+
+function clearFormatting() {
+  editor.value?.chain().focus().clearNodes().unsetAllMarks().run()
 }
 
 function focusEditorFromCanvas(event: MouseEvent) {
@@ -355,6 +364,11 @@ defineExpose({
   toggleBullet,
   toggleOrdered,
   insertDivider,
+  toggleHeading1,
+  toggleCodeBlock,
+  toggleUnderline,
+  toggleHighlight,
+  clearFormatting,
   undo,
   redo,
 })
