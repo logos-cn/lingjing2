@@ -10,6 +10,8 @@ export interface CharacterTemplateField {
 export interface SafeUser {
   id: string
   username: string
+  nickname: string | null
+  avatarUrl: string | null
   role: UserRole
   status: 'active' | 'banned'
   ownApiBase: string | null

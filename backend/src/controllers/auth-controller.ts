@@ -86,6 +86,23 @@ export const authController = {
     reply.send({ user })
   },
 
+  async updateProfile(request: FastifyRequest, reply: FastifyReply) {
+    const body = z
+      .object({
+        nickname: z.string().trim().max(30).optional().nullable(),
+        avatarUrl: z.string().trim().max(1024).optional().nullable(),
+      })
+      .parse(request.body)
+
+    const user = await profileService.updateProfile(request.authUser.sub, body)
+    reply.send({ user })
+  },
+
+  async getStats(request: FastifyRequest, reply: FastifyReply) {
+    const stats = await profileService.getStats(request.authUser.sub)
+    reply.send(stats)
+  },
+
   async listOwnModels(request: FastifyRequest, reply: FastifyReply) {
     const body = z
       .object({

@@ -66,5 +66,12 @@ export const useAuthStore = defineStore('auth', {
       this.user = await authApi.updateSettings(payload)
       await this.ensureSession(true)
     },
+
+    async updateProfile(payload: {
+      nickname?: string | null
+      avatarUrl?: string | null
+    }) {
+      this.user = await authApi.updateProfile(payload)
+    },
   },
 })

@@ -64,8 +64,9 @@
         </div>
         <div class="topbar__actions">
           <div class="topbar-user">
-            <span class="topbar-user__avatar">{{ (authStore.user?.username ?? '?').slice(0, 1).toUpperCase() }}</span>
-            <span class="topbar-user__name">{{ authStore.user?.username ?? '未知' }}</span>
+            <span class="topbar-user__avatar">{{ (authStore.user?.nickname || authStore.user?.username || '?').slice(0, 1).toUpperCase() }}</span>
+            <span class="topbar-user__name">{{ authStore.user?.nickname || authStore.user?.username || '未知' }}</span>
+            <button class="btn btn-ghost btn-sm topbar-user__settings" @click="profileOpen = true" title="个人设置">⚙</button>
             <button class="btn btn-ghost btn-sm topbar-user__logout" @click="logout">退出</button>
           </div>
           <BackgroundAiStatus />
@@ -76,14 +77,16 @@
       </main>
     </div>
   </div>
+  <UserSettingsModal :open="profileOpen" @close="profileOpen = false" />
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import BackgroundAiStatus from '../components/BackgroundAiStatus.vue'
 import NovelSectionNav from '../components/NovelSectionNav.vue'
+import UserSettingsModal from '../components/UserSettingsModal.vue'
 import { useAuthStore } from '../stores/auth'
 import { useUiStore } from '../stores/ui'
 
@@ -92,6 +95,7 @@ const uiStore = useUiStore()
 const route = useRoute()
 const router = useRouter()
 const activeNovelId = computed(() => (typeof route.params.id === 'string' ? route.params.id : ''))
+const profileOpen = ref(false)
 
 const pageTitle = computed(() => {
   if (route.path.includes('/write')) return '写作工作台'

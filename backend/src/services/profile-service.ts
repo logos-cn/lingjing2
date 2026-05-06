@@ -114,6 +114,60 @@ export const profileService = {
     return toSafeUser(await usageService.applyCurrentDailyUsage(updated))
   },
 
+  async updateProfile(userId: string, input: {
+    nickname?: string | null
+    avatarUrl?: string | null
+  }) {
+    const { findUserById } = await import('../models/auth-model.js')
+    const user = await findUserById(userId)
+    if (!user) {
+      throw new AppError('用户不存在', 404, 'USER_NOT_FOUND')
+    }
+
+    const patch: Record<string, unknown> = {}
+    if (input.nickname !== undefined) {
+      patch.nickname = input.nickname || null
+    }
+    if (input.avatarUrl !== undefined) {
+      patch.avatar_url = input.avatarUrl || null
+    }
+
+    const updated = await updateUser(userId, patch)
+    if (!updated) {
+      throw new AppError('更新个人资料失败', 500, 'PROFILE_UPDATE_FAILED')
+    }
+
+    return toSafeUser(await usageService.applyCurrentDailyUsage(updated))
+  },
+
+  async getStats(userId: string) {
+    const { getDb } = await import('../database/knex.js')
+
+    const totalRow = (await getDb()('usage_logs')
+      .where({ user_id: userId })
+      .sum('total_tokens as total_tokens')
+      .sum('output_tokens as output_tokens')
+      .first()) as { total_tokens?: string; output_tokens?: string } | undefined
+
+    const cumulativeTokens = Number(totalRow?.total_tokens ?? 0)
+    const cumulativeOutputTokens = Number(totalRow?.output_tokens ?? 0)
+
+    // Rough estimate: 1 output token ≈ 0.6 Chinese characters
+    const estimatedAiChars = Math.floor(cumulativeOutputTokens * 0.6)
+
+    const requestCount = (await getDb()('usage_logs')
+      .where({ user_id: userId })
+      .count('* as count')
+      .first()) as { count?: string } | undefined
+
+    return {
+      cumulativeTokens,
+      cumulativeOutputTokens,
+      estimatedAiChars,
+      totalRequests: Number(requestCount?.count ?? 0),
+    }
+  },
+
   async listOwnModels(userId: string, input: {
     ownApiBase?: string | null
     ownApiKey?: string | null

@@ -11,4 +11,6 @@ export async function registerAuthRoutes(app: FastifyInstance) {
   app.get('/api/auth/session', { preHandler: requireAuth }, authController.session)
   app.post('/api/auth/models', { preHandler: requireAuth }, authController.listOwnModels)
   app.put('/api/auth/settings', { preHandler: requireAuth }, authController.updateSettings)
+  app.put('/api/auth/profile', { preHandler: requireAuth }, authController.updateProfile)
+  app.get('/api/auth/stats', { preHandler: requireAuth }, authController.getStats)
 }

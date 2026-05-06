@@ -39,6 +39,8 @@ export function toSafeUser(row: UserRow): SafeUser {
   return {
     id: row.id,
     username: row.username,
+    nickname: row.nickname,
+    avatarUrl: row.avatar_url,
     role: row.role,
     status: row.status,
     ownApiBase: row.own_api_base,

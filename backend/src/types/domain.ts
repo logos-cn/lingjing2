@@ -48,6 +48,8 @@ export interface RefreshTokenPayload extends AuthTokenPayload {
 export interface SafeUser {
   id: string
   username: string
+  nickname: string | null
+  avatarUrl: string | null
   role: UserRole
   status: UserStatus
   ownApiBase: string | null
@@ -69,6 +71,8 @@ export interface UserRow {
   username: string
   password_hash: string
   role: UserRole
+  nickname: string | null
+  avatar_url: string | null
   own_api_key_encrypted: string | null
   own_api_base: string | null
   own_api_model: string | null
