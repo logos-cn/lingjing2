@@ -15,6 +15,7 @@
       <button class="btn btn-ghost btn-sm" :class="{ 'is-active': isMarkActive('underline') }" title="Ctrl/Cmd+U" @click="toggleUnderline">下划线</button>
       <button class="btn btn-ghost btn-sm" :class="{ 'is-active': isMarkActive('highlight') }" title="Ctrl/Cmd+Shift+H" @click="toggleHighlight">高亮</button>
       <button class="btn btn-ghost btn-sm" title="Ctrl/Cmd+Space" @click="clearFormatting">清除格式</button>
+      <button class="btn btn-ghost btn-sm" title="Ctrl/Cmd+Shift+T" @click="insertTable">表格</button>
       <button class="btn btn-ghost btn-sm" title="Alt+Shift+D" @click="insertDivider">分隔线</button>
       <button class="btn btn-ghost btn-sm" title="Ctrl/Cmd+Z" @click="undo">撤销</button>
       <button class="btn btn-ghost btn-sm" title="Ctrl/Cmd+Shift+Z" @click="redo">重做</button>
@@ -32,6 +33,10 @@ import Placeholder from '@tiptap/extension-placeholder'
 import StarterKit from '@tiptap/starter-kit'
 import Underline from '@tiptap/extension-underline'
 import Highlight from '@tiptap/extension-highlight'
+import { Table } from '@tiptap/extension-table'
+import TableRow from '@tiptap/extension-table-row'
+import TableCell from '@tiptap/extension-table-cell'
+import TableHeader from '@tiptap/extension-table-header'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   plainTextToHtml,
@@ -126,6 +131,10 @@ const shortcutExtension = Extension.create({
       'Mod-Alt-1': () => editorRef?.chain().focus().toggleHeading({ level: 1 }).run() ?? false,
       'Mod-Shift->': () => editorRef?.chain().focus().sinkListItem('listItem').run() ?? false,
       'Mod-Shift-<': () => editorRef?.chain().focus().liftListItem('listItem').run() ?? false,
+      'Mod-Shift-t': () => {
+        insertTable()
+        return true
+      },
     }
   },
 })
@@ -165,6 +174,10 @@ const editor = useEditor({
     StarterKit,
     Underline,
     Highlight,
+    Table.configure({ resizable: true }),
+    TableRow,
+    TableCell,
+    TableHeader,
     Placeholder.configure({
       placeholder: props.placeholder ?? '开始写作……',
     }),
@@ -282,6 +295,14 @@ function toggleOrdered() {
 
 function insertDivider() {
   editor.value?.chain().focus().insertContent('<hr /><p></p>').run()
+}
+
+function insertTable() {
+  editor.value
+    ?.chain()
+    .focus()
+    .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+    .run()
 }
 
 function toggleHeading1() {
@@ -411,6 +432,7 @@ defineExpose({
   toggleBullet,
   toggleOrdered,
   insertDivider,
+  insertTable,
   toggleHeading1,
   toggleCodeBlock,
   toggleUnderline,

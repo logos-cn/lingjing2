@@ -46,36 +46,14 @@
       </div>
     </div>
 
-    <!-- Weekly trend section -->
+    <!-- Weekly trend charts -->
     <div v-if="summary && summary.weeklyTrend.length > 0 && !loading" class="page-grid columns-2">
       <SectionCard title="近 7 天 Token 用量趋势">
-        <div class="bar-chart">
-          <div v-for="day in summary.weeklyTrend" :key="day.date" class="bar-item">
-            <div class="bar-label">{{ day.date.slice(5) }}</div>
-            <div class="bar-track">
-              <div
-                class="bar-fill bar-fill--tokens"
-                :style="{ width: trendBarWidth(day.tokens, maxWeeklyTokens) + '%' }"
-              ></div>
-            </div>
-            <div class="bar-value">{{ formatNumber(day.tokens) }}</div>
-          </div>
-        </div>
+        <EChart :option="weeklyTokenChartOption" :height="300" />
       </SectionCard>
 
       <SectionCard title="近 7 天 API 调用趋势">
-        <div class="bar-chart">
-          <div v-for="day in summary.weeklyTrend" :key="day.date" class="bar-item">
-            <div class="bar-label">{{ day.date.slice(5) }}</div>
-            <div class="bar-track">
-              <div
-                class="bar-fill bar-fill--calls"
-                :style="{ width: trendBarWidth(day.calls, maxWeeklyCalls) + '%' }"
-              ></div>
-            </div>
-            <div class="bar-value">{{ day.calls }}</div>
-          </div>
-        </div>
+        <EChart :option="weeklyCallsChartOption" :height="300" />
       </SectionCard>
     </div>
 
@@ -168,25 +146,14 @@
       </SectionCard>
     </div>
 
-    <!-- Novels by status -->
-    <div v-if="summary && !loading">
+    <!-- Novels by status pie chart -->
+    <div v-if="summary && !loading" class="page-grid columns-2">
       <SectionCard title="小说状态分布">
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th>状态</th>
-                <th>数量</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(count, status) in summary.novelsByStatus" :key="status">
-                <td>{{ statusLabel(status) }}</td>
-                <td>{{ count }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <EChart :option="statusPieChartOption" :height="280" />
+      </SectionCard>
+
+      <SectionCard title="热门小说 Top 5">
+        <EChart :option="topNovelsChartOption" :height="280" />
       </SectionCard>
     </div>
   </div>
@@ -196,9 +163,11 @@
 import { computed, onMounted, ref } from 'vue'
 
 import SectionCard from '../components/SectionCard.vue'
+import EChart from '../components/EChart.vue'
 import { useAdminStore } from '../stores/admin'
 import { useUiStore } from '../stores/ui'
 import { getReportSummary, type ReportSummary } from '../api/admin'
+import type { EChartsOption } from '../composables/useECharts'
 
 const adminStore = useAdminStore()
 const uiStore = useUiStore()
@@ -224,19 +193,122 @@ async function loadSummary() {
   }
 }
 
-const maxWeeklyTokens = computed(() => {
-  if (!summary.value?.weeklyTrend?.length) return 1
-  return Math.max(1, ...summary.value.weeklyTrend.map((d) => d.tokens))
+// ── ECharts options ──
+
+const weeklyTokenChartOption = computed<EChartsOption>(() => ({
+  tooltip: { trigger: 'axis', formatter: (p: any) => `${p[0].axisValue}<br/>Token: <b>${Number(p[0].value).toLocaleString()}</b>` },
+  grid: { left: 60, right: 20, top: 10, bottom: 30 },
+  xAxis: {
+    type: 'category',
+    data: summary.value?.weeklyTrend?.map((d) => d.date.slice(5)) ?? [],
+    axisLabel: { fontSize: 11 },
+  },
+  yAxis: {
+    type: 'value',
+    axisLabel: { fontSize: 11, formatter: (v: number) => v >= 10000 ? `${(v / 10000).toFixed(1)}万` : String(v) },
+    splitLine: { lineStyle: { type: 'dashed', color: '#e5e7eb' } },
+  },
+  series: [{
+    type: 'bar',
+    data: summary.value?.weeklyTrend?.map((d) => d.tokens) ?? [],
+    itemStyle: {
+      borderRadius: [4, 4, 0, 0],
+      color: {
+        type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+        colorStops: [
+          { offset: 0, color: '#8b5cf6' },
+          { offset: 1, color: '#6366f1' },
+        ],
+      } as any,
+    },
+  }],
+}))
+
+const weeklyCallsChartOption = computed<EChartsOption>(() => ({
+  tooltip: { trigger: 'axis', formatter: (p: any) => `${p[0].axisValue}<br/>API 调用: <b>${p[0].value} 次</b>` },
+  grid: { left: 60, right: 20, top: 10, bottom: 30 },
+  xAxis: {
+    type: 'category',
+    data: summary.value?.weeklyTrend?.map((d) => d.date.slice(5)) ?? [],
+    axisLabel: { fontSize: 11 },
+  },
+  yAxis: {
+    type: 'value',
+    axisLabel: { fontSize: 11 },
+    splitLine: { lineStyle: { type: 'dashed', color: '#e5e7eb' } },
+  },
+  series: [{
+    type: 'line',
+    data: summary.value?.weeklyTrend?.map((d) => d.calls) ?? [],
+    smooth: true,
+    symbol: 'circle',
+    symbolSize: 6,
+    lineStyle: { color: '#06b6d4', width: 2 },
+    itemStyle: { color: '#06b6d4' },
+    areaStyle: {
+      color: {
+        type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+        colorStops: [
+          { offset: 0, color: 'rgba(6,182,212,0.25)' },
+          { offset: 1, color: 'rgba(6,182,212,0.02)' },
+        ],
+      },
+    },
+  }],
+}))
+
+const statusPieChartOption = computed<EChartsOption>(() => {
+  const data = summary.value?.novelsByStatus ?? {}
+  const colors: Record<string, string> = { drafting: '#6366f1', completed: '#22c55e', archived: '#94a3b8' }
+  return {
+    tooltip: { trigger: 'item', formatter: '{b}: {c} 部 ({d}%)' },
+    legend: { bottom: 0, itemWidth: 10, itemHeight: 10 },
+    series: [{
+      type: 'pie',
+      radius: ['45%', '75%'],
+      center: ['50%', '48%'],
+      avoidLabelOverlap: false,
+      label: { show: false },
+      emphasis: { label: { show: true, fontSize: 14, fontWeight: 'bold' } },
+      data: Object.entries(data).map(([status, count]) => ({
+        value: count,
+        name: statusLabel(status),
+        itemStyle: { color: colors[status] ?? '#cbd5e1' },
+      })),
+    }],
+  }
 })
 
-const maxWeeklyCalls = computed(() => {
-  if (!summary.value?.weeklyTrend?.length) return 1
-  return Math.max(1, ...summary.value.weeklyTrend.map((d) => d.calls))
+const topNovelsChartOption = computed<EChartsOption>(() => {
+  const novels = (summary.value?.topNovelsByChapters ?? []).slice(0, 5).reverse()
+  return {
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' },
+      formatter: (p: any) => `${p[0].name}<br/>章节: <b>${p[0].value} 章</b>` },
+    grid: { left: 120, right: 40, top: 10, bottom: 20 },
+    xAxis: { type: 'value', axisLabel: { fontSize: 11 } },
+    yAxis: {
+      type: 'category',
+      data: novels.map((n) => n.novelTitle),
+      axisLabel: { fontSize: 11, width: 100, overflow: 'truncate' },
+    },
+    series: [{
+      type: 'bar',
+      data: novels.map((n) => n.chapterCount),
+      itemStyle: {
+        borderRadius: [0, 4, 4, 0],
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 1, y2: 0,
+          colorStops: [
+            { offset: 0, color: '#6366f1' },
+            { offset: 1, color: '#a78bfa' },
+          ],
+        },
+      },
+    }],
+  }
 })
 
-function trendBarWidth(value: number, max: number): number {
-  return Math.round((value / max) * 100)
-}
+// ── helpers ──
 
 function growthDelta(last: number, current: number): string {
   const diff = current - last
@@ -260,57 +332,6 @@ function formatNumber(value: number): string {
 </script>
 
 <style scoped>
-.bar-chart {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 300px;
-  overflow-y: auto;
-}
-
-.bar-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bar-label {
-  width: 50px;
-  font-size: 11px;
-  color: var(--color-text-secondary, #666);
-  text-align: right;
-}
-
-.bar-track {
-  flex: 1;
-  height: 20px;
-  background: var(--color-bg-secondary, #f0f0f0);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.3s ease;
-  min-width: 2px;
-}
-
-.bar-fill--tokens {
-  background: linear-gradient(90deg, #6366f1, #8b5cf6);
-}
-
-.bar-fill--calls {
-  background: linear-gradient(90deg, #06b6d4, #22d3ee);
-}
-
-.bar-value {
-  width: 80px;
-  font-size: 12px;
-  color: var(--color-text, #333);
-  text-align: right;
-}
-
 .empty-row {
   text-align: center;
   color: var(--color-text-secondary, #999);

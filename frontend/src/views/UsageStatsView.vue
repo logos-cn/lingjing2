@@ -51,44 +51,14 @@
       </div>
     </div>
 
-    <!-- Simple bar chart with pure CSS -->
+    <!-- ECharts usage trend -->
     <div v-if="report && report.buckets.length > 0" class="page-grid columns-2">
       <SectionCard title="Token 用量趋势">
-        <div class="bar-chart">
-          <div
-            v-for="bucket in report.buckets"
-            :key="bucket.period"
-            class="bar-item"
-          >
-            <div class="bar-label">{{ formatPeriod(bucket.period) }}</div>
-            <div class="bar-track">
-              <div
-                class="bar-fill bar-fill--tokens"
-                :style="{ width: barWidth(bucket.tokenUsage, maxTokenUsage) + '%' }"
-              ></div>
-            </div>
-            <div class="bar-value">{{ formatNumber(bucket.tokenUsage) }}</div>
-          </div>
-        </div>
+        <EChart :option="tokenTrendChartOption" :height="320" />
       </SectionCard>
 
       <SectionCard title="API 调用次数趋势">
-        <div class="bar-chart">
-          <div
-            v-for="bucket in report.buckets"
-            :key="bucket.period"
-            class="bar-item"
-          >
-            <div class="bar-label">{{ formatPeriod(bucket.period) }}</div>
-            <div class="bar-track">
-              <div
-                class="bar-fill bar-fill--calls"
-                :style="{ width: barWidth(bucket.apiCalls, maxApiCalls) + '%' }"
-              ></div>
-            </div>
-            <div class="bar-value">{{ bucket.apiCalls }}</div>
-          </div>
-        </div>
+        <EChart :option="callsTrendChartOption" :height="320" />
       </SectionCard>
     </div>
 
@@ -263,9 +233,11 @@
 import { computed, onMounted, ref } from 'vue'
 
 import SectionCard from '../components/SectionCard.vue'
+import EChart from '../components/EChart.vue'
 import { useAdminStore } from '../stores/admin'
 import { useUiStore } from '../stores/ui'
 import { getUsageReport, exportUsageReportCsv, type UsageReportResult } from '../api/admin'
+import type { EChartsOption } from '../composables/useECharts'
 
 const adminStore = useAdminStore()
 const uiStore = useUiStore()
@@ -330,16 +302,69 @@ async function exportCsv() {
   }
 }
 
-const maxTokenUsage = computed(() =>
-  report.value ? Math.max(1, ...report.value.buckets.map((b) => b.tokenUsage)) : 1,
-)
-const maxApiCalls = computed(() =>
-  report.value ? Math.max(1, ...report.value.buckets.map((b) => b.apiCalls)) : 1,
-)
+// ── ECharts options ──
 
-function barWidth(value: number, max: number): number {
-  return Math.round((value / max) * 100)
-}
+const tokenTrendChartOption = computed<EChartsOption>(() => {
+  const buckets = report.value?.buckets ?? []
+  return {
+    tooltip: { trigger: 'axis', formatter: (p: any) => `${p[0].axisValue}<br/>Token: <b>${Number(p[0].value).toLocaleString()}</b>` },
+    grid: { left: 70, right: 20, top: 10, bottom: 30 },
+    xAxis: {
+      type: 'category',
+      data: buckets.map((b) => formatPeriod(b.period)),
+      axisLabel: { fontSize: 11, rotate: buckets.length > 15 ? 45 : 0 },
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { fontSize: 11, formatter: (v: number) => v >= 10000 ? `${(v / 10000).toFixed(1)}万` : String(v) },
+      splitLine: { lineStyle: { type: 'dashed', color: '#e5e7eb' } },
+    },
+    series: [{
+      type: 'bar',
+      data: buckets.map((b) => b.tokenUsage),
+      itemStyle: {
+        borderRadius: [4, 4, 0, 0],
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [{ offset: 0, color: '#8b5cf6' }, { offset: 1, color: '#6366f1' }],
+        } as any,
+      },
+    }],
+  }
+})
+
+const callsTrendChartOption = computed<EChartsOption>(() => {
+  const buckets = report.value?.buckets ?? []
+  return {
+    tooltip: { trigger: 'axis', formatter: (p: any) => `${p[0].axisValue}<br/>API 调用: <b>${p[0].value} 次</b>` },
+    grid: { left: 60, right: 20, top: 10, bottom: 30 },
+    xAxis: {
+      type: 'category',
+      data: buckets.map((b) => formatPeriod(b.period)),
+      axisLabel: { fontSize: 11, rotate: buckets.length > 15 ? 45 : 0 },
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { fontSize: 11 },
+      splitLine: { lineStyle: { type: 'dashed', color: '#e5e7eb' } },
+    },
+    series: [{
+      type: 'line',
+      data: buckets.map((b) => b.apiCalls),
+      smooth: true,
+      symbol: 'circle',
+      symbolSize: 5,
+      lineStyle: { color: '#06b6d4', width: 2 },
+      itemStyle: { color: '#06b6d4' },
+      areaStyle: {
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [{ offset: 0, color: 'rgba(6,182,212,0.2)' }, { offset: 1, color: 'rgba(6,182,212,0.02)' }],
+        } as any,
+      },
+    }],
+  }
+})
 
 function formatPeriod(period: string): string {
   const d = new Date(period)
@@ -433,60 +458,6 @@ function formatNumber(value: number) {
   padding-top: 0;
   flex-direction: row;
   gap: 8px;
-}
-
-.bar-chart {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.bar-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.bar-label {
-  width: 100px;
-  font-size: 11px;
-  color: var(--color-text-secondary, #666);
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.bar-track {
-  flex: 1;
-  height: 20px;
-  background: var(--color-bg-secondary, #f0f0f0);
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.bar-fill {
-  height: 100%;
-  border-radius: 4px;
-  transition: width 0.3s ease;
-  min-width: 2px;
-}
-
-.bar-fill--tokens {
-  background: linear-gradient(90deg, #6366f1, #8b5cf6);
-}
-
-.bar-fill--calls {
-  background: linear-gradient(90deg, #06b6d4, #22d3ee);
-}
-
-.bar-value {
-  width: 80px;
-  font-size: 12px;
-  color: var(--color-text, #333);
-  text-align: right;
 }
 
 .btn {

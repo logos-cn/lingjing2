@@ -1118,6 +1118,38 @@ button {
   color: #d9def0;
 }
 
+/* Tables in prose */
+.editor-canvas .ProseMirror table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.8em 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.editor-canvas .ProseMirror th,
+.editor-canvas .ProseMirror td {
+  border: 1px solid rgba(148, 125, 255, 0.15);
+  padding: 8px 14px;
+  text-align: left;
+  min-width: 80px;
+  position: relative;
+}
+
+.editor-canvas .ProseMirror th {
+  background: rgba(148, 125, 255, 0.12);
+  font-weight: 600;
+  color: #d8cef0;
+}
+
+.editor-canvas .ProseMirror td {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.editor-canvas .ProseMirror .selectedCell::after {
+  background: rgba(148, 125, 255, 0.12);
+}
+
 .workspace {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr) 300px;

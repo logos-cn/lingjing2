@@ -1,7 +1,9 @@
 /**
  * Composable for detecting and converting markdown pasted as plain text
  * into Tiptap-compatible HTML, preserving structure like headings, lists,
- * blockquotes, code blocks, and inline formatting.
+ * blockquotes, code blocks, tables, and inline formatting.
+ *
+ * P1 enhancement: added table support and deep nested list (indent-based) support.
  */
 
 function escapeHtml(text: string): string {
@@ -27,46 +29,155 @@ function processInlineMd(text: string): string {
  * Detect if plain text contains markdown-style syntax.
  */
 function hasMdSyntax(text: string): boolean {
-  return /(^|\n)(#{1,6}\s|\*\*[^*]|\*[^*]|[-*+]\s|\d+\.\s|>\s|```|`[^`]+`|---)/m.test(text)
+  return /(^|\n)(#{1,6}\s|\*\*[^*]|\*[^*]|[-*+]\s|\d+\.\s|>\s|```|`[^`]+`|---|\|.*\|)/m.test(text)
+}
+
+/**
+ * Parse a markdown table line into cells.
+ */
+function parseTableRow(line: string): string[] {
+  return line
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((c) => c.trim())
+}
+
+/**
+ * Check if a line is a markdown table separator (e.g. |---|---|).
+ */
+function isTableSeparator(line: string): boolean {
+  return /^\|?[\s:]*-{3,}[\s:]*(\|[\s:]*-{3,}[\s:]*)+\|?$/.test(line)
+}
+
+/**
+ * Detect table alignments from separator row.
+ */
+function parseTableAlignments(sepLine: string): string[] {
+  return parseTableRow(sepLine).map((cell) => {
+    const left = cell.startsWith(':')
+    const right = cell.endsWith(':')
+    if (left && right) return 'center'
+    if (right) return 'right'
+    return 'left'
+  })
+}
+
+/**
+ * Determine list indentation level from leading whitespace.
+ * Each 2 spaces = one indent level.
+ */
+function listIndentLevel(line: string): number {
+  const match = line.match(/^(\s*)/)
+  if (!match) return 0
+  return Math.floor(match[1].length / 2)
+}
+
+/**
+ * Line type enum for the parser state machine.
+ */
+type LineType =
+  | 'heading'
+  | 'blockquote'
+  | 'ul'
+  | 'ol'
+  | 'table-sep'
+  | 'table-row'
+  | 'hr'
+  | 'code-fence'
+  | 'empty'
+  | 'text'
+
+function classifyLine(line: string): LineType {
+  const trimmed = line.trim()
+  if (trimmed.startsWith('```')) return 'code-fence'
+  if (/^-{3,}$/.test(trimmed)) return 'hr'
+  if (/^#{1,6}\s/.test(trimmed)) return 'heading'
+  if (trimmed.startsWith('> ')) return 'blockquote'
+  if (isTableSeparator(line)) return 'table-sep'
+  if (/^\|/.test(trimmed) || /^[^|]+\|/.test(trimmed)) return 'table-row'
+  if (/^\s*\d+\.\s/.test(trimmed)) return 'ol'
+  if (/^\s*[-*+]\s/.test(trimmed)) return 'ul'
+  if (trimmed === '') return 'empty'
+  return 'text'
 }
 
 /**
  * Convert markdown-flavored plain text to basic HTML.
- * Handles: headings, unordered/ordered lists, blockquotes,
- * horizontal rules, code blocks, and inline bold/italic/code.
+ * Handles: headings, unordered/ordered lists (deep nested via indent),
+ * blockquotes, horizontal rules, code blocks, tables, and inline bold/italic/code.
  */
 function mdToHtml(text: string): string {
   const lines = text.replace(/\r/g, '').split('\n')
   const result: string[] = []
   let inCodeBlock = false
   let codeBlockContent: string[] = []
-  let inUl = false
-  let inOl = false
 
-  function closeLists() {
-    if (inUl) {
-      result.push('</ul>')
-      inUl = false
+  // List stack: each entry is { tag: 'ul'|'ol', indent: number }
+  const listStack: { tag: string; indent: number }[] = []
+
+  // Table state
+  let tableRows: string[][] = []
+  let tableAligns: string[] = []
+
+  function flushTable() {
+    if (tableRows.length === 0) return
+    const header = tableRows[0]
+    const body = tableRows.slice(1)
+    result.push('<table><thead><tr>')
+    for (let i = 0; i < header.length; i++) {
+      const align = tableAligns[i] ? ` style="text-align:${tableAligns[i]}"` : ''
+      result.push(`<th${align}>${processInlineMd(header[i])}</th>`)
     }
-    if (inOl) {
-      result.push('</ol>')
-      inOl = false
+    result.push('</tr></thead><tbody>')
+    for (const row of body) {
+      result.push('<tr>')
+      for (let i = 0; i < header.length; i++) {
+        const align = tableAligns[i] ? ` style="text-align:${tableAligns[i]}"` : ''
+        result.push(`<td${align}>${processInlineMd(row[i] ?? '')}</td>`)
+      }
+      result.push('</tr>')
+    }
+    result.push('</tbody></table>')
+    tableRows = []
+    tableAligns = []
+  }
+
+  function closeListsToLevel(targetIndent: number) {
+    while (listStack.length > 0 && listStack[listStack.length - 1].indent >= targetIndent) {
+      const popped = listStack.pop()!
+      result.push(`</${popped.tag}>`)
+    }
+  }
+
+  function ensureListLevel(type: 'ul' | 'ol', indent: number) {
+    // Close deeper lists first
+    closeListsToLevel(indent)
+
+    // Check if we need to open a new list at this level
+    const top = listStack[listStack.length - 1]
+    if (!top || top.indent < indent || top.tag !== type) {
+      result.push(`<${type}>`)
+      listStack.push({ tag: type, indent })
     }
   }
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
+    const type = classifyLine(line)
 
     // Fenced code block
-    if (line.trim().startsWith('```')) {
+    if (type === 'code-fence') {
       if (inCodeBlock) {
+        flushTable()
+        closeListsToLevel(0)
         result.push(
           `<pre><code>${escapeHtml(codeBlockContent.join('\n'))}</code></pre>`,
         )
         codeBlockContent = []
         inCodeBlock = false
       } else {
-        closeLists()
+        flushTable()
+        closeListsToLevel(0)
         inCodeBlock = true
       }
       continue
@@ -78,73 +189,85 @@ function mdToHtml(text: string): string {
     }
 
     // Horizontal rule
-    if (/^-{3,}$/.test(line.trim())) {
-      closeLists()
+    if (type === 'hr') {
+      flushTable()
+      closeListsToLevel(0)
       result.push('<hr />')
       continue
     }
 
+    // Table separator
+    if (type === 'table-sep') {
+      tableAligns = parseTableAlignments(line)
+      continue
+    }
+
+    // Table row
+    if (type === 'table-row') {
+      closeListsToLevel(0)
+      tableRows.push(parseTableRow(line))
+      // Peek ahead: if next line is NOT a table row and not separator, flush
+      const nextType = i + 1 < lines.length ? classifyLine(lines[i + 1]) : null
+      if (nextType !== 'table-row' && nextType !== 'table-sep') {
+        flushTable()
+      }
+      continue
+    }
+
     // Heading
-    const headingMatch = line.match(/^(#{1,6})\s+(.+)/)
-    if (headingMatch) {
-      closeLists()
-      const level = Math.min(headingMatch[1].length, 6)
-      result.push(`<h${level}>${processInlineMd(headingMatch[2])}</h${level}>`)
+    if (type === 'heading') {
+      flushTable()
+      closeListsToLevel(0)
+      const match = line.match(/^(#{1,6})\s+(.+)/)!
+      const level = Math.min(match[1].length, 6)
+      result.push(`<h${level}>${processInlineMd(match[2])}</h${level}>`)
       continue
     }
 
     // Blockquote
-    if (line.startsWith('> ')) {
-      closeLists()
+    if (type === 'blockquote') {
+      flushTable()
+      closeListsToLevel(0)
       result.push(`<blockquote><p>${processInlineMd(line.slice(2))}</p></blockquote>`)
       continue
     }
 
-    // Unordered list
-    const ulMatch = line.match(/^\s*[-*+]\s+(.+)/)
-    if (ulMatch) {
-      if (inOl) {
-        result.push('</ol>')
-        inOl = false
-      }
-      if (!inUl) {
-        result.push('<ul>')
-        inUl = true
-      }
-      result.push(`<li>${processInlineMd(ulMatch[1])}</li>`)
+    // Unordered list (with indent detection)
+    if (type === 'ul') {
+      flushTable()
+      const indent = listIndentLevel(line)
+      const match = line.match(/^\s*[-*+]\s+(.+)/)!
+      ensureListLevel('ul', indent)
+      result.push(`<li>${processInlineMd(match[1])}</li>`)
       continue
     }
 
-    // Ordered list
-    const olMatch = line.match(/^\s*\d+\.\s+(.+)/)
-    if (olMatch) {
-      if (inUl) {
-        result.push('</ul>')
-        inUl = false
-      }
-      // Each ordered list item needs its own <ol> if not consecutive
-      // Simple approach: wrap each in its own <ol>
-      if (!inOl) {
-        result.push('<ol>')
-        inOl = true
-      }
-      result.push(`<li>${processInlineMd(olMatch[1])}</li>`)
+    // Ordered list (with indent detection)
+    if (type === 'ol') {
+      flushTable()
+      const indent = listIndentLevel(line)
+      const match = line.match(/^\s*\d+\.\s+(.+)/)!
+      ensureListLevel('ol', indent)
+      result.push(`<li>${processInlineMd(match[1])}</li>`)
       continue
     }
 
-    // Empty line: close lists and create paragraph break
-    if (line.trim() === '') {
-      closeLists()
+    // Empty line
+    if (type === 'empty') {
+      flushTable()
+      closeListsToLevel(0)
       continue
     }
 
     // Regular paragraph content
-    closeLists()
+    flushTable()
+    closeListsToLevel(0)
     result.push(`<p>${processInlineMd(line)}</p>`)
   }
 
   // Close any open structures
-  closeLists()
+  flushTable()
+  closeListsToLevel(0)
   if (inCodeBlock && codeBlockContent.length > 0) {
     result.push(
       `<pre><code>${escapeHtml(codeBlockContent.join('\n'))}</code></pre>`,
@@ -249,9 +372,7 @@ export function useMarkdownPaste() {
 
     if (!hasMdSyntax(text)) return false
 
-    // We return false here and let the editor's transformPastedText handle it,
-    // or we can transform the paste slice. Actually, with Tiptap's editorProps,
-    // we can use transformPastedText for simpler content transformation.
+    // We return false here and let the editor's transformPastedText handle it
     return false
   }
 

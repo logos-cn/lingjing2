@@ -10,6 +10,7 @@
 
 | 时间 | 变更 |
 |------|------|
+| 2026-05-07 07:30 | **P1 收官**：ECharts 替换 CSS 柱状图（仪表盘+用量报表）/ 编辑器增加表格支持+深层嵌套列表 Markdown / E2E 测试扩展至 8 个（4 文件）/ 新增 useECharts composable + EChart 组件 |
 | 2026-05-06 22:30 | **代码审查优化**：速率限制增加内存上限+窗口抖动 / SSE 增加心跳保活+错误处理 / AI Task Map 200 条上限 / 认证路由跳过速率限制 / Redis 错误日志改进 |
 | 2026-05-06 20:10 | 项目从服务器同步到本地，搭建开发环境（PG16 + Redis7），72 后端测试 + 9 前端测试通过 |
 | 2026-05-06 20:58 | 部署短板补齐：Nginx 配置入仓 + 数据库备份脚本 + Let's Encrypt HTTPS 脚本 + PM2 内存 512M→1G + DEPLOY.md 部署指南 |
@@ -1021,7 +1022,9 @@ cd /home/devuser/Lingjing2.0/frontend && npm run test:e2e   # E2E（需先启动
 | 快捷键体系 | shortcutExtension | Ctrl+U, Ctrl+Shift+C/H, Ctrl+Space, Ctrl+Alt+1, 缩进 inc/dec 等 7 条 |
 | Markdown 粘贴 | `useMarkdownPaste.ts` | 检测 #, **, *, -, >, `, --- 并转为 Tiptap HTML |
 | 富文本保真 | `plainTextToHtml()` | HTML 直通 + Markdown 检测 + 段落结构保留 |
-| 新增依赖 | `@tiptap/extension-underline`, `@tiptap/extension-highlight` |
+| 表格插件 | `@tiptap/extension-table` 系列 | 3x3 表格插入、表头行、可拖拽调整列宽、Ctrl+Shift+T 快捷键 |
+| Markdown 增强 | `useMarkdownPaste.ts` | 🆕 表格解析（`| col1 | col2 |`）、深层嵌套列表（缩进检测）|
+| 新增依赖 | `@tiptap/extension-underline`, `@tiptap/extension-highlight`, `@tiptap/extension-table` 系列 |
 
 #### P1 — 管理后台报表
 
@@ -1031,7 +1034,10 @@ cd /home/devuser/Lingjing2.0/frontend && npm run test:e2e   # E2E（需先启动
 | CSV 导出 | `GET /api/admin/usage/report/export` | Content-Type: text/csv，Content-Disposition: attachment |
 | 统计摘要 | `GET /api/admin/report/summary` | 跨小说统计（小说数/章节数/平均字数/增长率） |
 | 前端仪表盘 | `AdminDashboardView.vue` | 7 天趋势、热门小说排行、活跃用户排行 |
-| 用量视图 | `UsageStatsView.vue` | 日期范围选择器、粒度切换、CSV 导出、CSS 柱状图 |
+| 🆕 ECharts 组件 | `EChart.vue` + `useECharts.ts` | 可复用 ECharts 封装（按需引入 Bar/Line/Pie + 自动 resize）|
+| 🆕 仪表盘图表 | `AdminDashboardView.vue` | ECharts 柱状图（Token 趋势）、折线面积图（调用趋势）、饼图（状态分布）、横向柱状图（热门 Top 5）|
+| 🆕 用量图表 | `UsageStatsView.vue` | ECharts 柱状图（Token 用量）+ 折线面积图（API 调用），支持长标签旋转 |
+| 用量视图 | `UsageStatsView.vue` | 日期范围选择器、粒度切换、CSV 导出（原 CSS 柱状图已替换为 ECharts）|
 
 #### P1 — 测试增强
 
@@ -1039,6 +1045,9 @@ cd /home/devuser/Lingjing2.0/frontend && npm run test:e2e   # E2E（需先启动
 |------|--------|------|
 | `admin-routes.test.ts` | 9 | Dashboard、用量报表多粒度、CSV 导出、统计摘要、参数校验 |
 | `extraction-service.test.ts` | 8 | 单章抽取触发、全量抽取、变更接受/拒绝、活跃任务检测 |
+| 🆕 `e2e/novel-crud.spec.ts` | 2 | 创建小说并回列表验证、空列表引导 |
+| 🆕 `e2e/editor-basics.spec.ts` | 2 | 工具栏按钮渲染、打字字数统计 |
+| 🆕 `e2e/admin-dashboard.spec.ts` | 3 | 仪表盘指标、子页导航、用量报表交互 |
 
 #### 部署补齐
 
@@ -1058,14 +1067,14 @@ cd /home/devuser/Lingjing2.0/frontend && npm run test:e2e   # E2E（需先启动
 
 以下为仍需后续迭代的功能：
 
-#### P1
-- **编辑器**：尽管已大幅增强，复杂富文本结构（表格、嵌套列表深度 > 2 层）仍可能不保真，无拖拽排序
-- **测试覆盖**：E2E 测试仅一个 smoke 用例，前端组件测试覆盖仍不够广
-- **管理后台**：报表暂不支持图表库（Chart.js/ECharts），仅用纯 CSS 实现基础柱状图
+#### P1（部分完成）
+- ~~**编辑器**：表格 + 深层嵌套列表 Markdown 已支持~~ ✅
+- ~~**管理后台**：ECharts 已替换 CSS 柱状图~~ ✅
+- ~~**测试覆盖**：E2E 已扩展至 8 个用例（4 文件）~~ ✅（需 CI 环境安装浏览器）
+- **编辑器**：无拖拽排序
 
 #### P2（待规划）
 - 编辑器：拖拽排序章节/段落
-- 前端：ECharts 集成替换 CSS 柱状图
 - 协作功能：多用户同小说协同写作
 - AI 模型：支持更多模型供应商的认证流
 - 导出：小说全文导出（EPUB/PDF/HTML）
