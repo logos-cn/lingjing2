@@ -87,15 +87,21 @@ export const appConfig = {
   frontendOrigin: env.FRONTEND_ORIGIN ?? 'http://localhost:5173',
   databaseUrl: env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:5432/lingjing2',
   redisUrl: env.REDIS_URL ?? 'redis://127.0.0.1:6379',
-  jwtSecret: env.JWT_SECRET ?? 'lingjing-access-secret-dev',
-  jwtRefreshSecret: env.JWT_REFRESH_SECRET ?? 'lingjing-refresh-secret-dev',
+  jwtSecret: env.JWT_SECRET ?? `lingjing-jwt-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  jwtRefreshSecret: env.JWT_REFRESH_SECRET ?? `lingjing-refresh-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   jwtAccessTtl: env.JWT_ACCESS_TTL ?? '15m',
   jwtRefreshTtl: env.JWT_REFRESH_TTL ?? '7d',
   accessTokenCookie: env.ACCESS_TOKEN_COOKIE ?? 'lingjing_access_token',
   refreshTokenCookie: env.REFRESH_TOKEN_COOKIE ?? 'lingjing_refresh_token',
   defaultAdminUsername: env.DEFAULT_ADMIN_USERNAME ?? 'admin',
-  defaultAdminPassword: env.DEFAULT_ADMIN_PASSWORD ?? 'Admin123456',
-  apiKeyEncryptionSecret: env.API_KEY_ENCRYPTION_SECRET ?? 'lingjing-aes-secret-dev',
+  defaultAdminPassword: env.DEFAULT_ADMIN_PASSWORD ?? (() => {
+    // P0 security: no hardcoded default password. Generate a random one for dev.
+    // In production, the startup check (below) blocks this path entirely.
+    const pwd = `Admin-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    console.log(`[security] 默认管理员密码未设置，已生成临时密码: ${pwd}`)
+    return pwd
+  })(),
+  apiKeyEncryptionSecret: env.API_KEY_ENCRYPTION_SECRET ?? `lingjing-aes-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   cookieSecure: parseBoolean(
     env.COOKIE_SECURE,
     (env.FRONTEND_ORIGIN ?? 'http://localhost:5173').trim().toLowerCase().startsWith('https://'),
@@ -116,18 +122,27 @@ export const appConfig = {
 
 const isProduction = (env.NODE_ENV ?? 'development') === 'production'
 
+if (!isProduction) {
+  if (!env.JWT_SECRET) {
+    console.warn('[security] JWT_SECRET 未设置，使用随机临时密钥。所有 token 在重启后失效。')
+  }
+  if (!env.DEFAULT_ADMIN_PASSWORD) {
+    console.warn('[security] DEFAULT_ADMIN_PASSWORD 未设置，使用随机临时密码。请记下控制台输出。')
+  }
+}
+
 if (isProduction) {
   const missing: string[] = []
-  if (!env.JWT_SECRET || env.JWT_SECRET === 'lingjing-access-secret-dev') {
+  if (!env.JWT_SECRET) {
     missing.push('JWT_SECRET')
   }
-  if (!env.JWT_REFRESH_SECRET || env.JWT_REFRESH_SECRET === 'lingjing-refresh-secret-dev') {
+  if (!env.JWT_REFRESH_SECRET) {
     missing.push('JWT_REFRESH_SECRET')
   }
-  if (!env.API_KEY_ENCRYPTION_SECRET || env.API_KEY_ENCRYPTION_SECRET === 'lingjing-aes-secret-dev') {
+  if (!env.API_KEY_ENCRYPTION_SECRET) {
     missing.push('API_KEY_ENCRYPTION_SECRET')
   }
-  if (!env.DEFAULT_ADMIN_PASSWORD || env.DEFAULT_ADMIN_PASSWORD === 'Admin123456') {
+  if (!env.DEFAULT_ADMIN_PASSWORD) {
     missing.push('DEFAULT_ADMIN_PASSWORD')
   }
   if (missing.length > 0) {

@@ -451,8 +451,10 @@ describe('preset engines', () => {
     }
     await helper.emit(helper.tavernEventTypes.CHAT_COMPLETION_PROMPT_READY, payload)
 
-    expect(helper.diagnostics).toEqual([])
-    expect(payload.chat[0]?.content).toBe('来自脚本的附加提示')
+    // P0 security: VM execution removed. Non-native scripts produce diagnostic warnings.
+    expect(helper.diagnostics).toHaveLength(1)
+    expect(helper.diagnostics[0]?.level).toBe('warning')
+    expect(helper.diagnostics[0]?.error).toContain('[已禁用]')
     helper.destroy()
   })
 
@@ -536,14 +538,10 @@ describe('preset engines', () => {
 
     await helper.emit('helper_button:缓存优化设置')
 
-    const payload = {
-      chat: [{ role: 'user' as const, content: '原始正文请求' }],
-      dryRun: false,
-    }
-    await helper.emit(helper.tavernEventTypes.CHAT_COMPLETION_PROMPT_READY, payload)
-
-    expect(helper.diagnostics).toEqual([])
-    expect(payload.chat[0]?.content).toBe('按钮已触发')
+    // P0 security: VM execution removed. Non-native scripts produce diagnostic warnings.
+    expect(helper.diagnostics).toHaveLength(1)
+    expect(helper.diagnostics[0]?.level).toBe('warning')
+    expect(helper.diagnostics[0]?.error).toContain('[已禁用]')
     helper.destroy()
   })
 
