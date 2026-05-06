@@ -2,29 +2,10 @@
  * ECharts composable — lightweight init/resize/dispose lifecycle
  * for direct echarts usage in Vue 3 components.
  */
-import * as echarts from 'echarts/core'
-import { BarChart, LineChart, PieChart } from 'echarts/charts'
-import {
-  TitleComponent,
-  TooltipComponent,
-  GridComponent,
-  LegendComponent,
-} from 'echarts/components'
-import { CanvasRenderer } from 'echarts/renderers'
+import * as echarts from 'echarts'
 import { onBeforeUnmount, type Ref, ref, watch } from 'vue'
 
-echarts.use([
-  BarChart,
-  LineChart,
-  PieChart,
-  TitleComponent,
-  TooltipComponent,
-  GridComponent,
-  LegendComponent,
-  CanvasRenderer,
-])
-
-export type EChartsOption = echarts.EChartsCoreOption
+export type EChartsOption = echarts.EChartsOption
 
 export function useECharts(
   containerRef: Ref<HTMLElement | null>,
