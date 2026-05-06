@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>灵境 2.0 - 写作主界面</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&amp;family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#947dff",
+                        "outline-variant": "#484555",
+                        "surface-container-low": "#1c1a24",
+                        "error-container": "#93000a",
+                        "on-surface": "#e6e0ee",
+                        "surface-container-high": "#2b2932",
+                        "primary": "#cabeff",
+                        "text-secondary": "#9B97A8",
+                        "inverse-primary": "#613de0",
+                        "on-secondary-fixed-variant": "#004f50",
+                        "on-error-container": "#ffdad6",
+                        "on-background": "#e6e0ee",
+                        "tertiary-fixed-dim": "#ffb77d",
+                        "tertiary-fixed": "#ffdcc3",
+                        "secondary-container": "#006262",
+                        "inverse-surface": "#e6e0ee",
+                        "error": "#F87171",
+                        "bg-surface": "#151820",
+                        "tertiary-container": "#d57a20",
+                        "secondary": "#87d3d3",
+                        "bg-elevated": "#1C2030",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed": "#1c0062",
+                        "background": "#14121b",
+                        "surface": "#14121b",
+                        "on-primary-fixed-variant": "#4918c8",
+                        "tertiary": "#ffb77d",
+                        "on-primary-container": "#2b0088",
+                        "on-tertiary-fixed-variant": "#6e3900",
+                        "outline": "#938ea1",
+                        "accent": "#F0A030",
+                        "secondary-fixed": "#a3f0ef",
+                        "info": "#60A5FA",
+                        "on-primary": "#32009a",
+                        "surface-tint": "#cabeff",
+                        "surface-dim": "#14121b",
+                        "warning": "#FBBF24",
+                        "on-secondary-fixed": "#002020",
+                        "bg-base": "#0D0F14",
+                        "editor-text": "#1A1A2E",
+                        "success": "#34D399",
+                        "surface-bright": "#3a3842",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-container": "#8edada",
+                        "on-error": "#690005",
+                        "surface-variant": "#36333e",
+                        "editor-bg": "#FDFCFA",
+                        "secondary-fixed-dim": "#87d3d3",
+                        "on-secondary": "#003737",
+                        "on-tertiary": "#4d2600",
+                        "surface-container": "#201e28",
+                        "inverse-on-surface": "#312f39",
+                        "on-tertiary-fixed": "#2f1500",
+                        "primary-fixed-dim": "#cabeff",
+                        "text-primary": "#E8E6F0",
+                        "on-tertiary-container": "#432100",
+                        "primary-fixed": "#e6deff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "16px",
+                        "4xl": "64px",
+                        "md": "12px",
+                        "xs": "4px",
+                        "3xl": "48px",
+                        "sm": "8px",
+                        "xl": "24px",
+                        "2xl": "32px"
+                    },
+                    "fontFamily": {
+                        "heading-md": ["Noto Serif SC"],
+                        "heading-xl": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "heading-lg": ["Noto Serif SC"],
+                        "body-md": ["Inter"],
+                        "novel-body": ["Noto Serif SC"],
+                        "mono": ["JetBrains Mono"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "heading-md": ["18px", { "lineHeight": "1.4", "fontWeight": "600" }],
+                        "heading-xl": ["28px", { "lineHeight": "1.3", "letterSpacing": "0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "1.65", "fontWeight": "400" }],
+                        "heading-lg": ["22px", { "lineHeight": "1.35", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "novel-body": ["17px", { "lineHeight": "1.9", "letterSpacing": "0.03em", "fontWeight": "400" }],
+                        "mono": ["13px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "label-sm": ["11px", { "lineHeight": "1.3", "letterSpacing": "0.06em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .indent-first-line { text-indent: 2em; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-base text-text-primary font-body-md h-screen w-full overflow-hidden flex flex-col">
+<!-- TopAppBar -->
+<header class="docked full-width top-0 z-40 border-b border-slate-800 dark:border-slate-800/50 bg-slate-900/90 backdrop-blur-md dark:bg-slate-950/90 h-14 flex-shrink-0">
+<div class="flex justify-between items-center w-full px-6 py-3 h-full">
+<div class="flex items-center space-x-4">
+<span class="text-xl font-serif font-bold text-slate-100 tracking-tight">灵境 2.0</span>
+<nav class="hidden md:flex items-center space-x-6 ml-8">
+<a class="text-violet-400 font-bold border-b-2 border-violet-500 pb-1 font-sans text-sm font-medium tracking-wide" href="#">写作</a>
+<a class="text-slate-400 hover:text-slate-200 transition-colors font-sans text-sm font-medium tracking-wide" href="#">设定</a>
+<a class="text-slate-400 hover:text-slate-200 transition-colors font-sans text-sm font-medium tracking-wide" href="#">统计</a>
+</nav>
+</div>
+<div class="flex items-center space-x-4">
+<!-- Search Bar (on_right) -->
+<div class="relative hidden sm:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm">search</span>
+<input class="bg-surface-container-high border-none rounded-full pl-9 pr-4 py-1.5 text-sm text-text-primary focus:ring-1 focus:ring-violet-500 w-48" placeholder="搜索内容..." type="text"/>
+</div>
+<div class="flex items-center space-x-2 text-violet-500 dark:text-violet-400">
+<button aria-label="Auto Awesome" class="p-2 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="auto_awesome">auto_awesome</span>
+</button>
+<button aria-label="Notifications" class="p-2 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<button aria-label="Account Circle" class="p-2 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+</button>
+</div>
+</div>
+</div>
+</header>
+<div class="flex flex-1 overflow-hidden">
+<!-- Left Sidebar (Collapsible) -->
+<aside class="hidden md:flex flex-col fixed left-0 top-14 h-[calc(100vh-3.5rem)] w-[220px] border-r border-slate-800 dark:border-slate-800/50 bg-slate-900 dark:bg-slate-950 flex-shrink-0 z-30">
+<div class="flex flex-col h-full py-6 space-y-2">
+<!-- Header Area -->
+<div class="px-4 pb-4 border-b border-outline-variant/30 mb-2 flex items-center space-x-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-high overflow-hidden flex-shrink-0">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Portrait of a person with dramatic moody lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBbee2TJGX-kOTYNXwNpxfF93A3C9jD2PC4x9_4TVG-HxxWyTI_UliJeAvzPd-Sz7uoDhITIwkvz4XseCE6pB8aYIcit4PMZ5mzkV5yZyHiAaPdH65arO5v1DY5rfapt48ZnHN3tIZor2FW61eBBfStcTj2TbYFZnihU4oYXUBXFL870FWzdru5EqtfaQC4NuK9Ux4hyoZU-XFtmT-U-AM3YCBiLxT5dHQJ5yUex5ENNjfN4scg_rXAUJ_E2C8KXeFHL9Cja4VE1irE"/>
+</div>
+<div>
+<h2 class="text-lg font-serif font-black text-slate-100 leading-tight">书房助手</h2>
+<p class="text-xs text-text-secondary">Ink-Night Study</p>
+</div>
+</div>
+<!-- Main Tabs -->
+<nav class="flex-1 space-y-1 px-2 font-sans text-sm tracking-normal">
+<a class="flex items-center space-x-3 bg-violet-500/10 text-violet-400 border-l-4 border-violet-500 py-3 px-4 rounded-r-lg" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="auto_stories">auto_stories</span>
+<span>我的作品</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group hover:translate-x-1" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-slate-200 transition-colors" data-icon="lightbulb_outline">lightbulb_outline</span>
+<span>灵感库</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group hover:translate-x-1" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-slate-200 transition-colors" data-icon="groups">groups</span>
+<span>角色档案</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group hover:translate-x-1" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:text-slate-200 transition-colors" data-icon="public">public</span>
+<span>世界设定</span>
+</a>
+</nav>
+<!-- CTA -->
+<div class="px-4 py-2">
+<button class="w-full bg-violet-600 hover:bg-violet-500 text-white py-2 rounded-lg text-sm font-medium transition-colors shadow-[0_0_15px_rgba(148,125,255,0.2)] hover:shadow-[0_0_20px_rgba(148,125,255,0.4)]">
+                        开启新篇章
+                    </button>
+</div>
+<!-- Footer Tabs -->
+<div class="px-2 pt-2 border-t border-outline-variant/30">
+<a class="flex items-center space-x-3 text-slate-400 py-2 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="settings">settings</span>
+<span class="text-xs">系统设置</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-2 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-[18px]" data-icon="menu_book">menu_book</span>
+<span class="text-xs">使用指南</span>
+</a>
+</div>
+</div>
+</aside>
+<!-- Main Content Area (Fluid Center) -->
+<main class="flex-1 flex flex-col h-full ml-[220px] mr-[280px] bg-base relative">
+<!-- Editor Stage (Upper 70%) -->
+<div class="flex-1 overflow-y-auto hide-scrollbar relative flex justify-center py-8">
+<!-- Max-width container for reading comfort -->
+<div class="w-full max-w-[760px] bg-editor-bg rounded-xl shadow-[0_4px_30px_rgba(0,0,0,0.2)] px-12 py-16 text-editor-text min-h-full relative transition-all duration-300">
+<!-- Chapter Title -->
+<h1 class="font-heading-xl text-heading-xl mb-8 text-center text-[#1A1A2E]/90 border-b border-[#1A1A2E]/10 pb-4">
+                        第一章：破晓之前的余风
+                    </h1>
+<!-- Novel Body Text -->
+<div class="font-novel-body text-novel-body space-y-4">
+<p class="indent-first-line">
+                            夜色深沉，如同浓墨泼洒在无垠的天际。城市的霓虹在雨后显得格外迷离，积水倒映着光怪陆离的色彩，却照不亮深巷角落里的幽暗。
+                        </p>
+<p class="indent-first-line">
+                            李长明靠在斑驳的砖墙上，指尖的烟卷忽明忽暗。他低头看了一眼腕表，时针正坚定地指向凌晨两点。距离那份密电指示的接头时间，已经过去了一刻钟。
+                        </p>
+<!-- AI Highlighted Text Example -->
+<p class="indent-first-line bg-accent/15 px-1 -mx-1 rounded-sm border-l-2 border-accent transition-colors duration-300 relative group cursor-text">
+<span class="text-accent/80 absolute -left-6 top-1 material-symbols-outlined text-sm opacity-0 group-hover:opacity-100 transition-opacity">auto_awesome</span>
+                            冷风穿过巷堂，带来一丝若有若无的腐叶气息。不远处的路灯骤然闪烁了两下，发出微弱的滋滋声，仿佛是某种不安的预兆。他深吸了一口带着湿气的寒冷空气，强压下心头那股没来由的悸动。
+                        </p>
+<p class="indent-first-line">
+                            突然，一阵极轻的脚步声在巷口响起，伴随着皮鞋踩踏积水的微响。声音不急不缓，却带着一种难以言喻的压迫感。
+                        </p>
+<!-- Selected Text Simulation with Floating AI Toolbar -->
+<div class="relative inline-block">
+<span class="bg-primary/30 text-primary-container font-semibold rounded-sm px-1 -mx-1">黑影缓缓走出</span>
+<!-- Floating AI Toolbar (Hovering over selection) -->
+<div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 bg-bg-elevated border border-outline-variant/40 rounded-lg shadow-lg flex items-center p-1 space-x-1 z-50 animate-fade-in-up">
+<button class="p-1.5 hover:bg-surface-container-highest rounded-md text-text-secondary hover:text-accent transition-colors group flex items-center justify-center" title="AI 润色">
+<span class="material-symbols-outlined text-[18px] group-hover:text-accent" data-icon="edit_note">edit_note</span>
+</button>
+<button class="p-1.5 hover:bg-surface-container-highest rounded-md text-text-secondary hover:text-accent transition-colors group flex items-center justify-center" title="扩展描写">
+<span class="material-symbols-outlined text-[18px] group-hover:text-accent" data-icon="expand_content">expand_content</span>
+</button>
+<div class="w-[1px] h-4 bg-outline-variant/50 mx-1"></div>
+<button class="p-1.5 hover:bg-surface-container-highest rounded-md text-text-secondary hover:text-text-primary transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]" data-icon="format_bold">format_bold</span>
+</button>
+<button class="p-1.5 hover:bg-surface-container-highest rounded-md text-text-secondary hover:text-text-primary transition-colors flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]" data-icon="format_italic">format_italic</span>
+</button>
+</div>
+</div>
+<span>，路灯昏黄的光芒终于照亮了来人的半张侧脸。</span>
+<!-- Typing Cursor -->
+<span class="inline-block w-0.5 h-5 bg-accent animate-pulse align-middle ml-1"></span>
+</div>
+</div>
+</div>
+<!-- Plot Directive Input (Lower 30%) -->
+<div class="h-[30%] min-h-[200px] border-t border-outline-variant/30 bg-surface-container-low flex flex-col flex-shrink-0 z-20">
+<div class="flex items-center justify-between px-6 py-3 border-b border-outline-variant/20 bg-surface-container-high/50">
+<div class="flex items-center space-x-2 text-accent">
+<span class="material-symbols-outlined text-[18px] font-variation-settings: 'FILL' 1;" data-icon="smart_toy" data-weight="fill">smart_toy</span>
+<span class="font-heading-md text-sm text-text-primary">剧情引导 (Plot Directive)</span>
+</div>
+<div class="flex space-x-2">
+<button class="text-xs font-body-md text-text-secondary hover:text-text-primary bg-surface-container-highest px-2 py-1 rounded transition-colors border border-outline-variant/30">
+                            预设指令 <span class="material-symbols-outlined text-[14px] align-middle" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+</div>
+<div class="flex-1 p-4 relative flex flex-col">
+<textarea class="w-full flex-1 bg-bg-elevated border-outline-variant/50 rounded-lg p-3 text-text-primary font-mono text-mono resize-none focus:ring-1 focus:ring-accent/50 focus:border-accent/50 transition-colors hide-scrollbar placeholder-text-secondary/50" placeholder="在此输入剧情走向、细节要求或让AI继续续写的方向... 例如：描述来人的外貌特征，暗示他与李长明是旧识，但气氛紧张。"></textarea>
+<div class="absolute bottom-6 right-6 flex items-center space-x-3">
+<span class="text-xs text-text-secondary font-mono">142/500</span>
+<button class="bg-accent hover:bg-accent/90 text-[#1C0062] font-semibold px-4 py-1.5 rounded-lg text-sm flex items-center space-x-1 shadow-[0_0_10px_rgba(240,160,48,0.2)] transition-all transform hover:scale-105">
+<span class="material-symbols-outlined text-[18px]" data-icon="auto_fix_high">auto_fix_high</span>
+<span>生成续写</span>
+</button>
+</div>
+</div>
+</div>
+</main>
+<!-- Right Sidebar (Fixed 280px) -->
+<aside class="hidden xl:flex flex-col fixed right-0 top-14 h-[calc(100vh-3.5rem)] w-[280px] border-l border-outline-variant/30 bg-surface-container-low flex-shrink-0 z-30">
+<!-- Tab Navigation -->
+<div class="flex border-b border-outline-variant/30 bg-surface-container-high/50">
+<button class="flex-1 py-3 text-xs font-medium text-text-primary border-b-2 border-primary-container relative group">
+<span class="material-symbols-outlined block text-[20px] mb-1 group-hover:text-primary-container transition-colors" data-icon="public">public</span>
+                    世界
+                </button>
+<button class="flex-1 py-3 text-xs font-medium text-text-secondary hover:text-text-primary border-b-2 border-transparent transition-colors group">
+<span class="material-symbols-outlined block text-[20px] mb-1 group-hover:text-primary-container transition-colors" data-icon="groups">groups</span>
+                    角色
+                </button>
+<button class="flex-1 py-3 text-xs font-medium text-text-secondary hover:text-text-primary border-b-2 border-transparent transition-colors group">
+<span class="material-symbols-outlined block text-[20px] mb-1 group-hover:text-accent transition-colors" data-icon="forum">forum</span>
+                    AI
+                </button>
+<button class="flex-1 py-3 text-xs font-medium text-text-secondary hover:text-text-primary border-b-2 border-transparent transition-colors group">
+<span class="material-symbols-outlined block text-[20px] mb-1 group-hover:text-primary-container transition-colors" data-icon="analytics">analytics</span>
+                    统计
+                </button>
+</div>
+<!-- Panel Content (World Book Example) -->
+<div class="flex-1 overflow-y-auto p-4 space-y-4 hide-scrollbar">
+<!-- Search within panel -->
+<div class="relative">
+<span class="material-symbols-outlined absolute left-2.5 top-1/2 transform -translate-y-1/2 text-text-secondary text-[16px]" data-icon="search">search</span>
+<input class="w-full bg-bg-elevated border-outline-variant/40 rounded-md pl-8 pr-3 py-1.5 text-xs text-text-primary focus:border-primary-container focus:ring-0" placeholder="搜索词条..." type="text"/>
+</div>
+<!-- Entity Card 1 -->
+<div class="bg-bg-elevated border border-outline-variant/30 rounded-lg p-3 hover:border-outline-variant/60 hover:-translate-y-[1px] transition-all cursor-pointer">
+<div class="flex items-center justify-between mb-2">
+<h3 class="font-heading-md text-sm text-text-primary flex items-center">
+<span class="w-2 h-2 rounded-full bg-secondary-container mr-2"></span>
+                            夜鹰计划 (Night Hawk)
+                        </h3>
+<span class="text-[10px] bg-surface-container-highest px-1.5 py-0.5 rounded text-text-secondary border border-outline-variant/20">事件</span>
+</div>
+<p class="text-xs text-text-secondary line-clamp-3 leading-relaxed">
+                        军统内部的绝密行动，旨在甄别潜伏在江城的日特网络。该计划由戴局长亲自部署，核心名单仅三人知晓。目前执行受阻。
+                    </p>
+</div>
+<!-- Entity Card 2 -->
+<div class="bg-bg-elevated border border-outline-variant/30 rounded-lg p-3 hover:border-outline-variant/60 hover:-translate-y-[1px] transition-all cursor-pointer">
+<div class="flex items-center justify-between mb-2">
+<h3 class="font-heading-md text-sm text-text-primary flex items-center">
+<span class="w-2 h-2 rounded-full bg-error-container mr-2"></span>
+                            76号特工总部
+                        </h3>
+<span class="text-[10px] bg-surface-container-highest px-1.5 py-0.5 rounded text-text-secondary border border-outline-variant/20">组织</span>
+</div>
+<p class="text-xs text-text-secondary line-clamp-2 leading-relaxed">
+                        汪伪政权设立的特务机构，手段残忍，近期在江城活动频繁，对地下党组织构成了严重威胁。
+                    </p>
+</div>
+<!-- Entity Card 3 -->
+<div class="bg-bg-elevated border border-outline-variant/30 rounded-lg p-3 hover:border-outline-variant/60 hover:-translate-y-[1px] transition-all cursor-pointer border-l-2 border-l-primary-container">
+<div class="flex items-center justify-between mb-2">
+<h3 class="font-heading-md text-sm text-text-primary flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1 text-primary-container" data-icon="location_on">location_on</span>
+                            江城 (Jiangcheng)
+                        </h3>
+<span class="text-[10px] bg-surface-container-highest px-1.5 py-0.5 rounded text-text-secondary border border-outline-variant/20">地点</span>
+</div>
+<p class="text-xs text-text-secondary line-clamp-2 leading-relaxed">
+                        故事主舞台。长江沿岸重镇，多方势力盘根错节的谍报中心，终年多雨，气候湿冷。
+                    </p>
+</div>
+</div>
+<!-- Quick Action Bottom -->
+<div class="p-3 border-t border-outline-variant/30 bg-bg-base">
+<button class="w-full flex items-center justify-center space-x-2 text-xs text-primary hover:text-primary-fixed-dim bg-surface-container-high hover:bg-surface-container-highest py-2 rounded-md transition-colors border border-outline-variant/20">
+<span class="material-symbols-outlined text-[16px]" data-icon="add">add</span>
+<span>新建词条</span>
+</button>
+</div>
+</aside>
+</div>
+</body></html>

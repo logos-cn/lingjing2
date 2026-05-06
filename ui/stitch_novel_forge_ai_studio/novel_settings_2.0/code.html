@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>小说设置 - 灵境 2.0</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#947dff",
+                        "outline-variant": "#484555",
+                        "surface-container-low": "#1c1a24",
+                        "error-container": "#93000a",
+                        "on-surface": "#e6e0ee",
+                        "surface-container-high": "#2b2932",
+                        "primary": "#cabeff",
+                        "text-secondary": "#9B97A8",
+                        "inverse-primary": "#613de0",
+                        "on-secondary-fixed-variant": "#004f50",
+                        "on-error-container": "#ffdad6",
+                        "on-background": "#e6e0ee",
+                        "tertiary-fixed-dim": "#ffb77d",
+                        "tertiary-fixed": "#ffdcc3",
+                        "secondary-container": "#006262",
+                        "inverse-surface": "#e6e0ee",
+                        "error": "#F87171",
+                        "bg-surface": "#151820",
+                        "tertiary-container": "#d57a20",
+                        "secondary": "#87d3d3",
+                        "bg-elevated": "#1C2030",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed": "#1c0062",
+                        "background": "#14121b",
+                        "surface": "#14121b",
+                        "on-primary-fixed-variant": "#4918c8",
+                        "tertiary": "#ffb77d",
+                        "on-primary-container": "#2b0088",
+                        "on-tertiary-fixed-variant": "#6e3900",
+                        "outline": "#938ea1",
+                        "accent": "#F0A030",
+                        "secondary-fixed": "#a3f0ef",
+                        "info": "#60A5FA",
+                        "on-primary": "#32009a",
+                        "surface-tint": "#cabeff",
+                        "surface-dim": "#14121b",
+                        "warning": "#FBBF24",
+                        "on-secondary-fixed": "#002020",
+                        "bg-base": "#0D0F14",
+                        "editor-text": "#1A1A2E",
+                        "success": "#34D399",
+                        "surface-bright": "#3a3842",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-container": "#8edada",
+                        "on-error": "#690005",
+                        "surface-variant": "#36333e",
+                        "editor-bg": "#FDFCFA",
+                        "secondary-fixed-dim": "#87d3d3",
+                        "on-secondary": "#003737",
+                        "on-tertiary": "#4d2600",
+                        "surface-container": "#201e28",
+                        "inverse-on-surface": "#312f39",
+                        "on-tertiary-fixed": "#2f1500",
+                        "primary-fixed-dim": "#cabeff",
+                        "text-primary": "#E8E6F0",
+                        "on-tertiary-container": "#432100",
+                        "primary-fixed": "#e6deff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "16px",
+                        "4xl": "64px",
+                        "md": "12px",
+                        "xs": "4px",
+                        "3xl": "48px",
+                        "sm": "8px",
+                        "xl": "24px",
+                        "2xl": "32px"
+                    },
+                    "fontFamily": {
+                        "heading-md": ["Noto Serif SC"],
+                        "heading-xl": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "heading-lg": ["Noto Serif SC"],
+                        "body-md": ["Inter"],
+                        "novel-body": ["Noto Serif SC"],
+                        "mono": ["JetBrains Mono"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "heading-md": ["18px", { "lineHeight": "1.4", "fontWeight": "600" }],
+                        "heading-xl": ["28px", { "lineHeight": "1.3", "letterSpacing": "0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "1.65", "fontWeight": "400" }],
+                        "heading-lg": ["22px", { "lineHeight": "1.35", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "novel-body": ["17px", { "lineHeight": "1.9", "letterSpacing": "0.03em", "fontWeight": "400" }],
+                        "mono": ["13px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "label-sm": ["11px", { "lineHeight": "1.3", "letterSpacing": "0.06em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-outlined[style*="FILL' 1"] {
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-base text-text-primary min-h-screen flex">
+<!-- SideNavBar (Suppressed as per rules for Settings/Transactional screens, but wait, this is a settings page within the main ecosystem? The rule says: "Automatic Suppression: You MUST exclude the navigation shell if the page intent is: Linear/Transactional... Task-Focused... Settings". Suppressing TopAppBar and SideNavBar to prioritize the 680px centered content canvas as requested.) -->
+<main class="flex-1 flex flex-col min-h-screen overflow-y-auto">
+<!-- Minimal Header for Context -->
+<header class="flex items-center justify-between px-xl py-lg bg-surface border-b border-surface-container sticky top-0 z-30">
+<div class="flex items-center space-x-md text-text-secondary hover:text-text-primary transition-colors cursor-pointer">
+<span class="material-symbols-outlined">arrow_back</span>
+<span class="font-body-md text-body-md">返回编辑器</span>
+</div>
+<div class="font-heading-md text-heading-md text-text-primary">
+                小说设置
+            </div>
+<div class="w-24"></div> <!-- Spacer for centering -->
+</header>
+<div class="flex-1 w-full max-w-[680px] mx-auto px-lg py-3xl space-y-2xl">
+<!-- Section: 基本信息 (Basic Info) -->
+<section class="bg-surface border border-outline-variant rounded-xl p-xl flex flex-col space-y-lg shadow-sm">
+<div class="flex items-center space-x-md mb-sm">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">book</span>
+<h2 class="font-heading-lg text-heading-lg text-text-primary">基本信息</h2>
+</div>
+<div class="space-y-sm">
+<label class="font-label-sm text-label-sm text-text-secondary block">小说名称</label>
+<input class="w-full bg-bg-elevated border border-outline-variant rounded-lg px-md py-sm font-body-md text-body-md text-text-primary focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none" type="text" value="赛博长安：长庚星落"/>
+</div>
+<div class="space-y-sm">
+<label class="font-label-sm text-label-sm text-text-secondary block">作品简介</label>
+<textarea class="w-full bg-bg-elevated border border-outline-variant rounded-lg px-md py-sm font-body-md text-body-md text-text-primary focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all outline-none resize-none" rows="4">在霓虹闪烁与古老坊墙交织的赛博长安城，底层机甲改装师李十二意外卷入了一场涉及皇室内库与跨国垄断巨头“天工坊”的惊天阴谋。</textarea>
+</div>
+<div class="grid grid-cols-2 gap-lg">
+<div class="space-y-sm">
+<label class="font-label-sm text-label-sm text-text-secondary block">主分类</label>
+<select class="w-full bg-bg-elevated border border-outline-variant rounded-lg px-md py-sm font-body-md text-body-md text-text-primary focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none appearance-none">
+<option>科幻 / 赛博朋克</option>
+<option>奇幻 / 史诗</option>
+<option>都市 / 悬疑</option>
+</select>
+</div>
+<div class="space-y-sm">
+<label class="font-label-sm text-label-sm text-text-secondary block">预计字数</label>
+<select class="w-full bg-bg-elevated border border-outline-variant rounded-lg px-md py-sm font-body-md text-body-md text-text-primary focus:border-primary focus:ring-2 focus:ring-primary/20 outline-none appearance-none">
+<option>100万 - 300万字</option>
+<option>50万 - 100万字</option>
+<option>300万字以上</option>
+</select>
+</div>
+</div>
+</section>
+<!-- Section: AI 模型与生成预设 (Preset Selection & Models) -->
+<section class="bg-surface border border-outline-variant rounded-xl p-xl flex flex-col space-y-lg shadow-sm">
+<div class="flex items-center justify-between mb-sm">
+<div class="flex items-center space-x-md">
+<span class="material-symbols-outlined text-accent" style="font-variation-settings: 'FILL' 1;">smart_toy</span>
+<h2 class="font-heading-lg text-heading-lg text-text-primary">AI 创作引擎</h2>
+</div>
+<span class="bg-accent/10 text-accent font-label-sm text-label-sm px-sm py-xs rounded">GPT-4 Turbo 驱动</span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+<!-- Preset Card 1: Creative -->
+<div class="border border-primary rounded-lg p-md bg-primary/5 cursor-pointer relative overflow-hidden group">
+<div class="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<div class="flex justify-between items-start mb-sm relative z-10">
+<h3 class="font-body-lg text-body-lg text-text-primary font-medium">发散灵感</h3>
+<span class="material-symbols-outlined text-primary">radio_button_checked</span>
+</div>
+<p class="font-body-md text-body-md text-text-secondary mb-md relative z-10">适用于构建世界观、头脑风暴与出人意料的情节转折。</p>
+<div class="flex items-center space-x-md font-mono text-mono text-text-secondary relative z-10">
+<span class="bg-bg-elevated px-2 py-1 rounded">Temp: 0.9</span>
+<span class="bg-bg-elevated px-2 py-1 rounded">Top_p: 0.95</span>
+</div>
+</div>
+<!-- Preset Card 2: Logical -->
+<div class="border border-outline-variant rounded-lg p-md bg-bg-elevated cursor-pointer hover:border-outline transition-colors relative group">
+<div class="flex justify-between items-start mb-sm relative z-10">
+<h3 class="font-body-lg text-body-lg text-text-primary font-medium">严谨推理</h3>
+<span class="material-symbols-outlined text-outline">radio_button_unchecked</span>
+</div>
+<p class="font-body-md text-body-md text-text-secondary mb-md relative z-10">适用于填坑、梳理逻辑线与细腻的人物心理描写。</p>
+<div class="flex items-center space-x-md font-mono text-mono text-text-secondary relative z-10">
+<span class="bg-surface px-2 py-1 rounded">Temp: 0.4</span>
+<span class="bg-surface px-2 py-1 rounded">Top_p: 0.8</span>
+</div>
+</div>
+</div>
+<div class="pt-sm border-t border-outline-variant/50">
+<button class="flex items-center space-x-sm text-primary hover:text-primary-fixed transition-colors font-body-md text-body-md">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+<span>高级参数自定义</span>
+</button>
+</div>
+</section>
+<!-- Section: 写作目标 (Writing Goals) -->
+<section class="bg-surface border border-outline-variant rounded-xl p-xl flex flex-col space-y-lg shadow-sm">
+<div class="flex items-center space-x-md mb-sm">
+<span class="material-symbols-outlined text-success" style="font-variation-settings: 'FILL' 1;">flag</span>
+<h2 class="font-heading-lg text-heading-lg text-text-primary">写作目标</h2>
+</div>
+<div class="flex flex-col space-y-lg">
+<div class="flex items-center justify-between">
+<div>
+<div class="font-body-lg text-body-lg text-text-primary">每日字数目标</div>
+<div class="font-body-md text-body-md text-text-secondary mt-xs">激励自己保持创作节奏</div>
+</div>
+<div class="flex items-center bg-bg-elevated border border-outline-variant rounded-lg">
+<button class="p-sm text-text-secondary hover:text-text-primary transition-colors"><span class="material-symbols-outlined">remove</span></button>
+<input class="w-16 text-center bg-transparent border-none font-mono text-mono text-text-primary focus:ring-0 outline-none" type="text" value="4000"/>
+<button class="p-sm text-text-secondary hover:text-text-primary transition-colors"><span class="material-symbols-outlined">add</span></button>
+</div>
+</div>
+<div class="flex items-center justify-between pt-md border-t border-outline-variant/50">
+<div>
+<div class="font-body-lg text-body-lg text-text-primary">沉浸模式提醒</div>
+<div class="font-body-md text-body-md text-text-secondary mt-xs">连续写作 45 分钟后提示休息</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox" value=""/>
+<div class="w-11 h-6 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+</div>
+</section>
+<!-- Section: 危险区域 (Danger Zone) -->
+<section class="bg-surface border border-error/20 rounded-xl p-xl flex flex-col space-y-lg relative overflow-hidden">
+<div class="absolute top-0 left-0 w-1 h-full bg-error"></div>
+<div class="flex items-center space-x-md mb-sm">
+<span class="material-symbols-outlined text-error">warning</span>
+<h2 class="font-heading-lg text-heading-lg text-error">高级操作</h2>
+</div>
+<div class="flex items-center justify-between bg-bg-elevated p-md rounded-lg border border-outline-variant/50">
+<div>
+<div class="font-body-lg text-body-lg text-text-primary">导出作品</div>
+<div class="font-body-md text-body-md text-text-secondary">将所有章节与大纲导出为 Markdown 或 EPUB 格式</div>
+</div>
+<button class="px-md py-sm bg-surface-variant text-text-primary font-body-md text-body-md rounded-lg border border-outline-variant hover:bg-surface-bright transition-colors flex items-center space-x-xs">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>导出</span>
+</button>
+</div>
+<div class="flex items-center justify-between bg-error/5 p-md rounded-lg border border-error/20">
+<div>
+<div class="font-body-lg text-body-lg text-error font-medium">删除小说</div>
+<div class="font-body-md text-body-md text-error/70">此操作不可逆，将永久删除所有文稿与设定数据</div>
+</div>
+<button class="px-md py-sm bg-error/10 text-error font-body-md text-body-md rounded-lg border border-error/30 hover:bg-error hover:text-white transition-colors">
+                        永久删除
+                    </button>
+</div>
+</section>
+<!-- Action Buttons -->
+<div class="flex justify-end space-x-md pt-lg pb-4xl">
+<button class="px-xl py-sm bg-surface text-text-primary font-body-lg text-body-lg rounded-lg border border-outline-variant hover:bg-surface-bright transition-colors">
+                    取消
+                </button>
+<button class="px-xl py-sm bg-primary-container text-on-primary-container font-body-lg text-body-lg rounded-lg shadow-[0_0_15px_rgba(148,125,255,0.2)] hover:shadow-[0_0_20px_rgba(148,125,255,0.4)] transition-all">
+                    保存设置
+                </button>
+</div>
+</div>
+</main>
+</body></html>

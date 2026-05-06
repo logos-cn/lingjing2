@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>UsageStatsView — 用量统计</title>
+<!-- Fonts & Icons -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;700&amp;family=Noto+Serif+SC:wght@400;600;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#947dff",
+                        "outline-variant": "#484555",
+                        "surface-container-low": "#1c1a24",
+                        "error-container": "#93000a",
+                        "on-surface": "#e6e0ee",
+                        "surface-container-high": "#2b2932",
+                        "primary": "#cabeff",
+                        "text-secondary": "#9B97A8",
+                        "inverse-primary": "#613de0",
+                        "on-secondary-fixed-variant": "#004f50",
+                        "on-error-container": "#ffdad6",
+                        "on-background": "#e6e0ee",
+                        "tertiary-fixed-dim": "#ffb77d",
+                        "tertiary-fixed": "#ffdcc3",
+                        "secondary-container": "#006262",
+                        "inverse-surface": "#e6e0ee",
+                        "error": "#F87171",
+                        "bg-surface": "#151820",
+                        "tertiary-container": "#d57a20",
+                        "secondary": "#87d3d3",
+                        "bg-elevated": "#1C2030",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed": "#1c0062",
+                        "background": "#14121b",
+                        "surface": "#14121b",
+                        "on-primary-fixed-variant": "#4918c8",
+                        "tertiary": "#ffb77d",
+                        "on-primary-container": "#2b0088",
+                        "on-tertiary-fixed-variant": "#6e3900",
+                        "outline": "#938ea1",
+                        "accent": "#F0A030",
+                        "secondary-fixed": "#a3f0ef",
+                        "info": "#60A5FA",
+                        "on-primary": "#32009a",
+                        "surface-tint": "#cabeff",
+                        "surface-dim": "#14121b",
+                        "warning": "#FBBF24",
+                        "on-secondary-fixed": "#002020",
+                        "bg-base": "#0D0F14",
+                        "editor-text": "#1A1A2E",
+                        "success": "#34D399",
+                        "surface-bright": "#3a3842",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-container": "#8edada",
+                        "on-error": "#690005",
+                        "surface-variant": "#36333e",
+                        "editor-bg": "#FDFCFA",
+                        "secondary-fixed-dim": "#87d3d3",
+                        "on-secondary": "#003737",
+                        "on-tertiary": "#4d2600",
+                        "surface-container": "#201e28",
+                        "inverse-on-surface": "#312f39",
+                        "on-tertiary-fixed": "#2f1500",
+                        "primary-fixed-dim": "#cabeff",
+                        "text-primary": "#E8E6F0",
+                        "on-tertiary-container": "#432100",
+                        "primary-fixed": "#e6deff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "16px",
+                        "4xl": "64px",
+                        "md": "12px",
+                        "xs": "4px",
+                        "3xl": "48px",
+                        "sm": "8px",
+                        "xl": "24px",
+                        "2xl": "32px"
+                    },
+                    "fontFamily": {
+                        "heading-md": ["Noto Serif SC"],
+                        "heading-xl": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "heading-lg": ["Noto Serif SC"],
+                        "body-md": ["Inter"],
+                        "novel-body": ["Noto Serif SC"],
+                        "mono": ["JetBrains Mono"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "heading-md": ["18px", { "lineHeight": "1.4", "fontWeight": "600" }],
+                        "heading-xl": ["28px", { "lineHeight": "1.3", "letterSpacing": "0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "1.65", "fontWeight": "400" }],
+                        "heading-lg": ["22px", { "lineHeight": "1.35", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "novel-body": ["17px", { "lineHeight": "1.9", "letterSpacing": "0.03em", "fontWeight": "400" }],
+                        "mono": ["13px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "label-sm": ["11px", { "lineHeight": "1.3", "letterSpacing": "0.06em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Custom Donut Chart CSS for Data Viz */
+        .chart-donut {
+            background: conic-gradient(
+                theme('colors.primary') 0% 45%,
+                theme('colors.secondary') 45% 70%,
+                theme('colors.accent') 70% 85%,
+                theme('colors.surface-variant') 85% 100%
+            );
+            border-radius: 50%;
+            position: relative;
+        }
+        .chart-donut::after {
+            content: '';
+            position: absolute;
+            inset: 20%;
+            background-color: theme('colors.bg-surface');
+            border-radius: 50%;
+        }
+        
+        /* Subtle scrollbar for table */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: theme('colors.bg-base'); 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: theme('colors.surface-variant'); 
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: theme('colors.outline'); 
+        }
+    </style>
+</head>
+<body class="bg-base text-text-primary antialiased font-body-md h-screen overflow-hidden flex">
+<!-- SideNavBar (Shared Component) -->
+<nav class="fixed left-0 top-0 h-screen w-[220px] border-r border-slate-800 dark:border-slate-800/50 bg-slate-900 dark:bg-slate-950 flex flex-col h-full py-6 space-y-2 z-50">
+<!-- Header -->
+<div class="px-6 mb-8 flex items-center space-x-3">
+<div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center border border-primary/30">
+<span class="material-symbols-outlined text-primary text-sm" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<div>
+<h1 class="text-lg font-serif font-black text-slate-100">书房助手</h1>
+<p class="font-sans text-xs tracking-normal text-slate-400">Ink-Night Study</p>
+</div>
+</div>
+<!-- Main Tabs -->
+<div class="flex-1 space-y-1">
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform duration-200">auto_stories</span>
+<span class="font-sans text-sm tracking-normal">我的作品</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform duration-200">lightbulb_outline</span>
+<span class="font-sans text-sm tracking-normal">灵感库</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform duration-200">groups</span>
+<span class="font-sans text-sm tracking-normal">角色档案</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform duration-200">public</span>
+<span class="font-sans text-sm tracking-normal">世界设定</span>
+</a>
+</div>
+<!-- CTA -->
+<div class="px-4 py-4">
+<button class="w-full flex items-center justify-center space-x-2 bg-primary-container text-on-primary-container rounded-lg py-2 text-sm font-medium hover:bg-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>开启新篇章</span>
+</button>
+</div>
+<!-- Footer Tabs (System Settings is Active for Admin View) -->
+<div class="mt-auto border-t border-slate-800 dark:border-slate-800/50 pt-4 space-y-1">
+<a class="flex items-center space-x-3 bg-violet-500/10 text-violet-400 border-l-4 border-violet-500 py-3 px-4" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-sans text-sm tracking-normal font-medium">系统设置</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 group" href="#">
+<span class="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform duration-200">menu_book</span>
+<span class="font-sans text-sm tracking-normal">使用指南</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Area -->
+<div class="flex-1 ml-[220px] flex flex-col relative h-full">
+<!-- TopAppBar (Shared Component) -->
+<header class="docked full-width top-0 z-40 border-b border-slate-800 dark:border-slate-800/50 bg-slate-900/90 backdrop-blur-md dark:bg-slate-950/90">
+<div class="flex justify-between items-center w-full px-6 py-3">
+<!-- Brand / Breadcrumb -->
+<div class="flex items-center space-x-4">
+<span class="text-xl font-serif font-bold text-slate-100 tracking-tight">灵境 2.0</span>
+<div class="h-4 w-px bg-slate-700"></div>
+<span class="font-sans text-sm font-medium tracking-wide text-slate-400">管理员控制台</span>
+</div>
+<!-- Right Actions -->
+<div class="flex items-center space-x-2 text-violet-500 dark:text-violet-400">
+<button class="p-2 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-all active:scale-95">
+<span class="material-symbols-outlined">auto_awesome</span>
+</button>
+<button class="p-2 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-all active:scale-95 relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-accent rounded-full"></span>
+</button>
+<button class="p-2 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-all active:scale-95 ml-2">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Canvas -->
+<main class="flex-1 overflow-y-auto p-2xl">
+<div class="max-w-[1200px] mx-auto space-y-2xl">
+<!-- Page Header -->
+<div class="flex justify-between items-end">
+<div>
+<h2 class="font-heading-xl text-heading-xl text-text-primary mb-xs">用量统计</h2>
+<p class="font-body-md text-body-md text-text-secondary">监控平台 AI 资源消耗与用户活跃度</p>
+</div>
+<!-- Time Filter Toggle -->
+<div class="flex bg-surface-container-high rounded-lg p-1 border border-surface-variant">
+<button class="px-4 py-1.5 rounded-md font-label-sm text-label-sm text-text-secondary hover:text-text-primary transition-colors">今日</button>
+<button class="px-4 py-1.5 rounded-md bg-surface-container-low border border-outline-variant font-label-sm text-label-sm text-primary shadow-sm">近 7 天</button>
+<button class="px-4 py-1.5 rounded-md font-label-sm text-label-sm text-text-secondary hover:text-text-primary transition-colors">近 30 天</button>
+</div>
+</div>
+<!-- Key Metrics Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-lg">
+<!-- Metric 1: Total Tokens -->
+<div class="bg-surface rounded-xl p-xl border border-surface-variant flex flex-col justify-between relative overflow-hidden group hover:-translate-y-[1px] transition-transform duration-300">
+<div class="absolute -right-6 -top-6 w-24 h-24 bg-accent/10 rounded-full blur-2xl group-hover:bg-accent/20 transition-colors"></div>
+<div class="flex justify-between items-start mb-4">
+<span class="font-body-md text-text-secondary">总消耗 Tokens</span>
+<span class="material-symbols-outlined text-accent text-opacity-80">token</span>
+</div>
+<div class="flex items-baseline space-x-2">
+<span class="font-mono text-[32px] font-bold text-accent tracking-tight">4,892,105</span>
+<span class="font-label-sm text-success flex items-center"><span class="material-symbols-outlined text-[14px]">arrow_upward</span> 12.4%</span>
+</div>
+</div>
+<!-- Metric 2: Active Users -->
+<div class="bg-surface rounded-xl p-xl border border-surface-variant flex flex-col justify-between hover:-translate-y-[1px] transition-transform duration-300">
+<div class="flex justify-between items-start mb-4">
+<span class="font-body-md text-text-secondary">活跃用户数</span>
+<span class="material-symbols-outlined text-primary text-opacity-80">group</span>
+</div>
+<div class="flex items-baseline space-x-2">
+<span class="font-mono text-[32px] font-bold text-text-primary tracking-tight">1,248</span>
+<span class="font-label-sm text-success flex items-center"><span class="material-symbols-outlined text-[14px]">arrow_upward</span> 5.2%</span>
+</div>
+</div>
+<!-- Metric 3: Avg Latency -->
+<div class="bg-surface rounded-xl p-xl border border-surface-variant flex flex-col justify-between hover:-translate-y-[1px] transition-transform duration-300">
+<div class="flex justify-between items-start mb-4">
+<span class="font-body-md text-text-secondary">平均响应延迟</span>
+<span class="material-symbols-outlined text-secondary text-opacity-80">speed</span>
+</div>
+<div class="flex items-baseline space-x-2">
+<span class="font-mono text-[32px] font-bold text-text-primary tracking-tight">1.4s</span>
+<span class="font-label-sm text-warning flex items-center"><span class="material-symbols-outlined text-[14px]">horizontal_rule</span> 0.0%</span>
+</div>
+</div>
+</div>
+<!-- Charts Area (Asymmetric Bento) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+<!-- Token Usage Trend (Spans 2 cols) -->
+<div class="lg:col-span-2 bg-surface rounded-xl border border-surface-variant p-xl flex flex-col">
+<div class="flex justify-between items-center mb-6">
+<h3 class="font-heading-md text-heading-md text-text-primary">消耗趋势</h3>
+<button class="text-text-secondary hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+</button>
+</div>
+<!-- Simulated Area Chart -->
+<div class="flex-1 w-full relative min-h-[240px] flex items-end">
+<!-- Y-Axis Grid Lines -->
+<div class="absolute inset-0 flex flex-col justify-between pb-8 pointer-events-none">
+<div class="border-b border-surface-variant/50 w-full h-0"></div>
+<div class="border-b border-surface-variant/50 w-full h-0"></div>
+<div class="border-b border-surface-variant/50 w-full h-0"></div>
+<div class="border-b border-surface-variant/50 w-full h-0"></div>
+</div>
+<!-- Chart Body (Simulated with bars for visual texture in HTML only) -->
+<div class="w-full h-full flex items-end justify-between px-2 pb-8 z-10 space-x-1">
+<div class="w-full bg-primary-container/40 rounded-t-sm h-[30%] hover:bg-primary-container/60 transition-colors"></div>
+<div class="w-full bg-primary-container/40 rounded-t-sm h-[45%] hover:bg-primary-container/60 transition-colors"></div>
+<div class="w-full bg-primary-container/40 rounded-t-sm h-[40%] hover:bg-primary-container/60 transition-colors"></div>
+<div class="w-full bg-primary-container/40 rounded-t-sm h-[60%] hover:bg-primary-container/60 transition-colors"></div>
+<div class="w-full bg-primary-container/40 rounded-t-sm h-[55%] hover:bg-primary-container/60 transition-colors"></div>
+<div class="w-full bg-primary/80 rounded-t-sm h-[80%] hover:bg-primary transition-colors relative">
+<!-- Tooltip marker on highest point -->
+<div class="absolute -top-10 left-1/2 -translate-x-1/2 bg-bg-elevated border border-surface-variant px-2 py-1 rounded text-xs font-mono text-accent whitespace-nowrap shadow-lg">Peak: 120k</div>
+</div>
+<div class="w-full bg-primary-container/40 rounded-t-sm h-[65%] hover:bg-primary-container/60 transition-colors"></div>
+</div>
+<!-- X-Axis Labels -->
+<div class="absolute bottom-0 left-0 w-full flex justify-between px-2 font-mono text-[10px] text-text-secondary">
+<span>Mon</span>
+<span>Tue</span>
+<span>Wed</span>
+<span>Thu</span>
+<span>Fri</span>
+<span>Sat</span>
+<span>Sun</span>
+</div>
+</div>
+</div>
+<!-- Task Distribution (Pie/Donut) -->
+<div class="bg-surface rounded-xl border border-surface-variant p-xl flex flex-col">
+<div class="flex justify-between items-center mb-6">
+<h3 class="font-heading-md text-heading-md text-text-primary">任务分布</h3>
+</div>
+<div class="flex-1 flex flex-col items-center justify-center">
+<!-- Donut Visual -->
+<div class="w-40 h-40 chart-donut shadow-[0_0_30px_rgba(202,190,255,0.05)] mb-8 flex items-center justify-center">
+<div class="text-center">
+<span class="block font-mono text-lg font-bold text-text-primary">4</span>
+<span class="block font-label-sm text-text-secondary">模型类型</span>
+</div>
+</div>
+<!-- Legend -->
+<div class="w-full space-y-3">
+<div class="flex items-center justify-between font-body-md text-sm">
+<div class="flex items-center space-x-2">
+<div class="w-3 h-3 rounded-full bg-primary"></div>
+<span class="text-text-primary">正文续写</span>
+</div>
+<span class="font-mono text-text-secondary">45%</span>
+</div>
+<div class="flex items-center justify-between font-body-md text-sm">
+<div class="flex items-center space-x-2">
+<div class="w-3 h-3 rounded-full bg-secondary"></div>
+<span class="text-text-primary">灵感拓展</span>
+</div>
+<span class="font-mono text-text-secondary">25%</span>
+</div>
+<div class="flex items-center justify-between font-body-md text-sm">
+<div class="flex items-center space-x-2">
+<div class="w-3 h-3 rounded-full bg-accent"></div>
+<span class="text-text-primary">润色修改</span>
+</div>
+<span class="font-mono text-text-secondary">15%</span>
+</div>
+<div class="flex items-center justify-between font-body-md text-sm">
+<div class="flex items-center space-x-2">
+<div class="w-3 h-3 rounded-full bg-surface-variant"></div>
+<span class="text-text-primary">大纲生成</span>
+</div>
+<span class="font-mono text-text-secondary">15%</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- User Rankings (Horizontal Bar) & Detailed Logs Split Layout -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-lg">
+<!-- Top Users Ranking -->
+<div class="bg-surface rounded-xl border border-surface-variant p-xl flex flex-col">
+<h3 class="font-heading-md text-heading-md text-text-primary mb-6">消耗排行 (Top 5)</h3>
+<div class="space-y-5">
+<!-- User 1 -->
+<div>
+<div class="flex justify-between items-center mb-1 font-body-md text-sm">
+<span class="text-text-primary flex items-center space-x-2">
+<span class="material-symbols-outlined text-[16px] text-accent">workspace_premium</span>
+<span>@author_ink</span>
+</span>
+<span class="font-mono text-accent">854k</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-accent h-1.5 rounded-full" style="width: 85%"></div>
+</div>
+</div>
+<!-- User 2 -->
+<div>
+<div class="flex justify-between items-center mb-1 font-body-md text-sm">
+<span class="text-text-primary">@midnight_writer</span>
+<span class="font-mono text-text-secondary">621k</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-primary-container h-1.5 rounded-full" style="width: 62%"></div>
+</div>
+</div>
+<!-- User 3 -->
+<div>
+<div class="flex justify-between items-center mb-1 font-body-md text-sm">
+<span class="text-text-primary">@starlight_tale</span>
+<span class="font-mono text-text-secondary">410k</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-secondary-container h-1.5 rounded-full" style="width: 41%"></div>
+</div>
+</div>
+<!-- User 4 -->
+<div>
+<div class="flex justify-between items-center mb-1 font-body-md text-sm">
+<span class="text-text-primary">@user_9942</span>
+<span class="font-mono text-text-secondary">280k</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-surface-variant h-1.5 rounded-full" style="width: 28%"></div>
+</div>
+</div>
+<!-- User 5 -->
+<div>
+<div class="flex justify-between items-center mb-1 font-body-md text-sm">
+<span class="text-text-primary">@neo_novelist</span>
+<span class="font-mono text-text-secondary">195k</span>
+</div>
+<div class="w-full bg-surface-container-highest rounded-full h-1.5">
+<div class="bg-surface-variant h-1.5 rounded-full" style="width: 19%"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Detailed Logs Table -->
+<div class="lg:col-span-2 bg-surface rounded-xl border border-surface-variant overflow-hidden flex flex-col">
+<div class="p-xl border-b border-surface-variant flex justify-between items-center">
+<h3 class="font-heading-md text-heading-md text-text-primary">调用明细</h3>
+<button class="font-label-sm text-primary hover:text-primary-fixed transition-colors flex items-center space-x-1">
+<span>导出 CSV</span>
+<span class="material-symbols-outlined text-[16px]">download</span>
+</button>
+</div>
+<div class="overflow-x-auto">
+<table class="w-full text-left font-body-md text-sm">
+<thead class="bg-surface-container-lowest text-text-secondary font-medium">
+<tr>
+<th class="px-6 py-4 border-b border-surface-variant">时间</th>
+<th class="px-6 py-4 border-b border-surface-variant">用户 ID</th>
+<th class="px-6 py-4 border-b border-surface-variant">任务类型</th>
+<th class="px-6 py-4 border-b border-surface-variant text-right">消耗 (Tokens)</th>
+<th class="px-6 py-4 border-b border-surface-variant text-center">状态</th>
+</tr>
+</thead>
+<tbody class="text-text-primary divide-y divide-surface-variant">
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-6 py-3 font-mono text-text-secondary">10:42:15</td>
+<td class="px-6 py-3">@author_ink</td>
+<td class="px-6 py-3 flex items-center space-x-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>正文续写</span>
+</td>
+<td class="px-6 py-3 font-mono text-right text-accent">2,048</td>
+<td class="px-6 py-3 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success/10 text-success border border-success/20">成功</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-6 py-3 font-mono text-text-secondary">10:41:02</td>
+<td class="px-6 py-3">@starlight_tale</td>
+<td class="px-6 py-3 flex items-center space-x-2">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+<span>灵感拓展</span>
+</td>
+<td class="px-6 py-3 font-mono text-right">856</td>
+<td class="px-6 py-3 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success/10 text-success border border-success/20">成功</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-6 py-3 font-mono text-text-secondary">10:39:45</td>
+<td class="px-6 py-3">@user_9942</td>
+<td class="px-6 py-3 flex items-center space-x-2">
+<span class="w-2 h-2 rounded-full bg-accent"></span>
+<span>润色修改</span>
+</td>
+<td class="px-6 py-3 font-mono text-right">1,205</td>
+<td class="px-6 py-3 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-error/10 text-error border border-error/20">截断</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-6 py-3 font-mono text-text-secondary">10:35:10</td>
+<td class="px-6 py-3">@midnight_writer</td>
+<td class="px-6 py-3 flex items-center space-x-2">
+<span class="w-2 h-2 rounded-full bg-surface-variant"></span>
+<span>大纲生成</span>
+</td>
+<td class="px-6 py-3 font-mono text-right">4,500</td>
+<td class="px-6 py-3 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success/10 text-success border border-success/20">成功</span>
+</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-6 py-3 font-mono text-text-secondary">10:30:22</td>
+<td class="px-6 py-3">@author_ink</td>
+<td class="px-6 py-3 flex items-center space-x-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span>正文续写</span>
+</td>
+<td class="px-6 py-3 font-mono text-right text-accent">3,120</td>
+<td class="px-6 py-3 text-center">
+<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-success/10 text-success border border-success/20">成功</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+</body></html>

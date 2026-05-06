@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>审计日志 - 灵境 2.0</title>
+<!-- Fonts & Icons -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Serif+SC:wght@400;600;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Theme Configuration -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#947dff",
+                        "outline-variant": "#484555",
+                        "surface-container-low": "#1c1a24",
+                        "error-container": "#93000a",
+                        "on-surface": "#e6e0ee",
+                        "surface-container-high": "#2b2932",
+                        "primary": "#cabeff",
+                        "text-secondary": "#9B97A8",
+                        "inverse-primary": "#613de0",
+                        "on-secondary-fixed-variant": "#004f50",
+                        "on-error-container": "#ffdad6",
+                        "on-background": "#e6e0ee",
+                        "tertiary-fixed-dim": "#ffb77d",
+                        "tertiary-fixed": "#ffdcc3",
+                        "secondary-container": "#006262",
+                        "inverse-surface": "#e6e0ee",
+                        "error": "#F87171",
+                        "bg-surface": "#151820",
+                        "tertiary-container": "#d57a20",
+                        "secondary": "#87d3d3",
+                        "bg-elevated": "#1C2030",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed": "#1c0062",
+                        "background": "#14121b",
+                        "surface": "#14121b",
+                        "on-primary-fixed-variant": "#4918c8",
+                        "tertiary": "#ffb77d",
+                        "on-primary-container": "#2b0088",
+                        "on-tertiary-fixed-variant": "#6e3900",
+                        "outline": "#938ea1",
+                        "accent": "#F0A030",
+                        "secondary-fixed": "#a3f0ef",
+                        "info": "#60A5FA",
+                        "on-primary": "#32009a",
+                        "surface-tint": "#cabeff",
+                        "surface-dim": "#14121b",
+                        "warning": "#FBBF24",
+                        "on-secondary-fixed": "#002020",
+                        "bg-base": "#0D0F14",
+                        "editor-text": "#1A1A2E",
+                        "success": "#34D399",
+                        "surface-bright": "#3a3842",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-container": "#8edada",
+                        "on-error": "#690005",
+                        "surface-variant": "#36333e",
+                        "editor-bg": "#FDFCFA",
+                        "secondary-fixed-dim": "#87d3d3",
+                        "on-secondary": "#003737",
+                        "on-tertiary": "#4d2600",
+                        "surface-container": "#201e28",
+                        "inverse-on-surface": "#312f39",
+                        "on-tertiary-fixed": "#2f1500",
+                        "primary-fixed-dim": "#cabeff",
+                        "text-primary": "#E8E6F0",
+                        "on-tertiary-container": "#432100",
+                        "primary-fixed": "#e6deff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "16px",
+                        "4xl": "64px",
+                        "md": "12px",
+                        "xs": "4px",
+                        "3xl": "48px",
+                        "sm": "8px",
+                        "xl": "24px",
+                        "2xl": "32px"
+                    },
+                    "fontFamily": {
+                        "heading-md": ["Noto Serif SC"],
+                        "heading-xl": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "heading-lg": ["Noto Serif SC"],
+                        "body-md": ["Inter"],
+                        "novel-body": ["Noto Serif SC"],
+                        "mono": ["JetBrains Mono"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "heading-md": ["18px", {"lineHeight": "1.4", "fontWeight": "600"}],
+                        "heading-xl": ["28px", {"lineHeight": "1.3", "letterSpacing": "0.02em", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "1.65", "fontWeight": "400"}],
+                        "heading-lg": ["22px", {"lineHeight": "1.35", "fontWeight": "700"}],
+                        "body-md": ["14px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                        "novel-body": ["17px", {"lineHeight": "1.9", "letterSpacing": "0.03em", "fontWeight": "400"}],
+                        "mono": ["13px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                        "label-sm": ["11px", {"lineHeight": "1.3", "letterSpacing": "0.06em", "fontWeight": "500"}]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-base text-text-primary font-body-md h-screen w-full flex overflow-hidden antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- SideNavBar (from JSON) -->
+<nav class="fixed left-0 top-0 h-screen w-[220px] border-r border-slate-800 dark:border-slate-800/50 bg-slate-900 dark:bg-slate-950 flex flex-col py-6 space-y-2 font-sans text-sm tracking-normal z-50">
+<!-- Header -->
+<div class="px-6 mb-8 flex items-center space-x-3">
+<div class="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-white text-lg">auto_awesome</span>
+</div>
+<div>
+<h1 class="text-lg font-serif font-black text-slate-100 leading-tight">书房助手</h1>
+<div class="text-xs text-slate-400">Ink-Night Study</div>
+</div>
+</div>
+<!-- Main Tabs -->
+<div class="flex-1 space-y-1">
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined text-[20px]">auto_stories</span>
+<span>我的作品</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined text-[20px]">lightbulb_outline</span>
+<span>灵感库</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined text-[20px]">groups</span>
+<span>角色档案</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined text-[20px]">public</span>
+<span>世界设定</span>
+</a>
+</div>
+<!-- CTA Action -->
+<div class="px-4 mb-4">
+<button class="w-full flex items-center justify-center space-x-2 bg-violet-600 hover:bg-violet-500 text-white py-2.5 rounded-lg transition-colors font-medium">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>开启新篇章</span>
+</button>
+</div>
+<!-- Footer Tabs (Active logic applied to 系统设置) -->
+<div class="mt-auto space-y-1 pt-4 border-t border-slate-800 dark:border-slate-800/50">
+<a class="flex items-center space-x-3 bg-violet-500/10 text-violet-400 border-l-4 border-violet-500 py-3 px-4 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-medium">系统设置</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 hover:translate-x-1" href="#">
+<span class="material-symbols-outlined text-[20px]">menu_book</span>
+<span>使用指南</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Canvas -->
+<main class="flex-1 ml-[220px] h-full overflow-y-auto bg-base p-2xl">
+<div class="max-w-[1200px] mx-auto space-y-xl">
+<!-- Header Section -->
+<header class="flex justify-between items-end border-b border-surface-variant pb-lg">
+<div>
+<div class="flex items-center space-x-2 text-text-secondary font-body-md text-body-md mb-xs">
+<span class="material-symbols-outlined text-[16px]">settings</span>
+<span>系统设置</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-text-primary">审计日志</span>
+</div>
+<h2 class="font-heading-xl text-heading-xl text-text-primary">审计日志</h2>
+</div>
+<div class="flex space-x-md">
+<button class="flex items-center space-x-2 px-4 py-2 rounded-lg border border-outline-variant text-text-primary hover:bg-surface-container-low transition-colors font-body-md text-body-md">
+<span class="material-symbols-outlined text-[18px]">download</span>
+<span>导出 CSV</span>
+</button>
+<button class="flex items-center space-x-2 px-4 py-2 rounded-lg bg-surface-container-highest text-text-primary hover:bg-surface-variant transition-colors font-body-md text-body-md">
+<span class="material-symbols-outlined text-[18px]">refresh</span>
+<span>刷新</span>
+</button>
+</div>
+</header>
+<!-- Filters -->
+<div class="bg-surface rounded-xl border border-surface-variant p-lg flex flex-wrap gap-lg items-center">
+<div class="flex-1 min-w-[200px]">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary text-[18px]">search</span>
+<input class="w-full bg-base border border-outline-variant rounded-lg pl-10 pr-4 py-2 text-text-primary placeholder:text-text-secondary focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all font-body-md text-body-md" placeholder="搜索操作人、IP 或资源..." type="text"/>
+</div>
+</div>
+<div class="flex items-center space-x-md">
+<select class="bg-base border border-outline-variant rounded-lg px-4 py-2 text-text-primary focus:border-primary outline-none appearance-none font-body-md text-body-md pr-10 relative">
+<option value="">所有操作类型</option>
+<option value="auth">认证 (Auth)</option>
+<option value="create">创建 (Create)</option>
+<option value="update">更新 (Update)</option>
+<option value="delete">删除 (Delete)</option>
+<option value="ai">AI 辅助 (AI Assist)</option>
+</select>
+<div class="flex items-center space-x-2 bg-base border border-outline-variant rounded-lg px-3 py-2 text-text-primary">
+<span class="material-symbols-outlined text-[18px] text-text-secondary">calendar_today</span>
+<span class="font-body-md text-body-md">最近 7 天</span>
+<span class="material-symbols-outlined text-[18px] text-text-secondary">expand_more</span>
+</div>
+</div>
+</div>
+<!-- Data Table Container -->
+<div class="bg-surface rounded-xl border border-surface-variant overflow-hidden shadow-sm">
+<table class="w-full text-left border-collapse">
+<thead class="bg-surface-container-low border-b border-surface-variant text-text-secondary font-label-sm text-label-sm uppercase tracking-wider">
+<tr>
+<th class="py-4 px-6 font-medium">时间 (UTC+8)</th>
+<th class="py-4 px-6 font-medium">操作人</th>
+<th class="py-4 px-6 font-medium">操作类型</th>
+<th class="py-4 px-6 font-medium">资源对象</th>
+<th class="py-4 px-6 font-medium">IP 来源</th>
+<th class="py-4 px-6 font-medium text-right">详情</th>
+</tr>
+</thead>
+<tbody class="font-body-md text-body-md divide-y divide-surface-variant">
+<!-- Row 1: AI Action -->
+<tr class="hover:bg-surface-container-low/50 transition-colors group cursor-pointer">
+<td class="py-3 px-6 text-text-secondary whitespace-nowrap">2023-10-27 14:32:45</td>
+<td class="py-3 px-6">
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded-full bg-accent/20 text-accent flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[14px]">psychology</span>
+</div>
+<span class="text-text-primary">系统 AI Agent</span>
+</div>
+</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-md bg-accent/10 text-accent border border-accent/20 font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[12px]">auto_awesome</span>
+<span>章节扩写</span>
+</span>
+</td>
+<td class="py-3 px-6 text-text-primary">Chapter_4_Draft.md</td>
+<td class="py-3 px-6 text-text-secondary font-mono text-mono">10.0.1.45 (Internal)</td>
+<td class="py-3 px-6 text-right">
+<button class="text-text-secondary hover:text-primary transition-colors">
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</td>
+</tr>
+<!-- Row 2: Delete (Error) - Expanded State -->
+<tr class="bg-surface-container-low/30 border-l-2 border-l-error">
+<td class="py-3 px-6 text-text-secondary whitespace-nowrap">2023-10-27 13:15:22</td>
+<td class="py-3 px-6">
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0 overflow-hidden">
+<span class="material-symbols-outlined text-[14px] text-text-secondary">person</span>
+</div>
+<span class="text-text-primary">Admin_Li</span>
+</div>
+</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-md bg-error/10 text-error border border-error/20 font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[12px]">delete</span>
+<span>硬删除</span>
+</span>
+</td>
+<td class="py-3 px-6 text-text-primary">Character_Profile_#092</td>
+<td class="py-3 px-6 text-text-secondary font-mono text-mono">192.168.1.102</td>
+<td class="py-3 px-6 text-right">
+<button class="text-primary transition-colors rotate-180 transform">
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</td>
+</tr>
+<!-- Expanded Detail Block -->
+<tr>
+<td class="p-0 border-b border-surface-variant" colspan="6">
+<div class="bg-surface-container-lowest p-lg shadow-inner">
+<div class="flex justify-between items-center mb-sm">
+<span class="font-label-sm text-label-sm text-text-secondary uppercase">Payload Data</span>
+<button class="text-text-secondary hover:text-text-primary text-xs flex items-center space-x-1">
+<span class="material-symbols-outlined text-[14px]">content_copy</span>
+<span>Copy</span>
+</button>
+</div>
+<pre class="font-mono text-mono text-text-secondary overflow-x-auto whitespace-pre-wrap leading-relaxed"><code class="language-json">{
+  "event_id": "evt_98f7a6b5c4",
+  "actor": {
+    "id": "usr_admin_01",
+    "role": "super_admin",
+    "auth_method": "mfa_token"
+  },
+  "action": "delete_record",
+  "target": {
+    "resource_type": "character_profile",
+    "resource_id": "char_092",
+    "name": "Unnamed NPC 4"
+  },
+  "context": {
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)...",
+    "latency_ms": 124
+  },
+  "status": "success"
+}</code></pre>
+</div>
+</td>
+</tr>
+<!-- Row 3: Update (Info) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors group cursor-pointer border-b border-surface-variant">
+<td class="py-3 px-6 text-text-secondary whitespace-nowrap">2023-10-27 11:05:10</td>
+<td class="py-3 px-6">
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0 overflow-hidden">
+<span class="material-symbols-outlined text-[14px] text-text-secondary">person</span>
+</div>
+<span class="text-text-primary">Author_Chen</span>
+</div>
+</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-md bg-info/10 text-info border border-info/20 font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[12px]">edit</span>
+<span>更新设定</span>
+</span>
+</td>
+<td class="py-3 px-6 text-text-primary">World_Rules_Magic.md</td>
+<td class="py-3 px-6 text-text-secondary font-mono text-mono">114.242.10.x</td>
+<td class="py-3 px-6 text-right">
+<button class="text-text-secondary hover:text-primary transition-colors">
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</td>
+</tr>
+<!-- Row 4: Create (Success) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors group cursor-pointer border-b border-surface-variant">
+<td class="py-3 px-6 text-text-secondary whitespace-nowrap">2023-10-27 09:00:02</td>
+<td class="py-3 px-6">
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0 overflow-hidden">
+<span class="material-symbols-outlined text-[14px] text-text-secondary">person</span>
+</div>
+<span class="text-text-primary">Author_Chen</span>
+</div>
+</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-md bg-success/10 text-success border border-success/20 font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[12px]">add_circle</span>
+<span>新建文档</span>
+</span>
+</td>
+<td class="py-3 px-6 text-text-primary">Chapter_5_Outline.md</td>
+<td class="py-3 px-6 text-text-secondary font-mono text-mono">114.242.10.x</td>
+<td class="py-3 px-6 text-right">
+<button class="text-text-secondary hover:text-primary transition-colors">
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</td>
+</tr>
+<!-- Row 5: Login (Primary) -->
+<tr class="hover:bg-surface-container-low/50 transition-colors group cursor-pointer border-b border-surface-variant">
+<td class="py-3 px-6 text-text-secondary whitespace-nowrap">2023-10-27 08:55:14</td>
+<td class="py-3 px-6">
+<div class="flex items-center space-x-2">
+<div class="w-6 h-6 rounded-full bg-surface-container-highest flex items-center justify-center shrink-0 overflow-hidden">
+<span class="material-symbols-outlined text-[14px] text-text-secondary">person</span>
+</div>
+<span class="text-text-primary">Author_Chen</span>
+</div>
+</td>
+<td class="py-3 px-6">
+<span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-md bg-primary-container/20 text-primary border border-primary-container/30 font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[12px]">login</span>
+<span>系统登录</span>
+</span>
+</td>
+<td class="py-3 px-6 text-text-primary">Auth_Session</td>
+<td class="py-3 px-6 text-text-secondary font-mono text-mono">114.242.10.x</td>
+<td class="py-3 px-6 text-right">
+<button class="text-text-secondary hover:text-primary transition-colors">
+<span class="material-symbols-outlined">expand_more</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+<!-- Pagination -->
+<div class="bg-surface px-6 py-4 border-t border-surface-variant flex items-center justify-between">
+<span class="text-text-secondary font-body-md text-body-md">显示 1 至 5 条，共 2,491 条记录</span>
+<div class="flex space-x-2">
+<button class="w-8 h-8 rounded border border-outline-variant flex items-center justify-center text-text-secondary hover:bg-surface-container-low hover:text-text-primary transition-colors disabled:opacity-50">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button class="w-8 h-8 rounded bg-primary-container text-on-primary-container flex items-center justify-center font-medium text-sm">1</button>
+<button class="w-8 h-8 rounded border border-outline-variant flex items-center justify-center text-text-secondary hover:bg-surface-container-low hover:text-text-primary transition-colors text-sm">2</button>
+<button class="w-8 h-8 rounded border border-outline-variant flex items-center justify-center text-text-secondary hover:bg-surface-container-low hover:text-text-primary transition-colors text-sm">3</button>
+<span class="w-8 h-8 flex items-center justify-center text-text-secondary">...</span>
+<button class="w-8 h-8 rounded border border-outline-variant flex items-center justify-center text-text-secondary hover:bg-surface-container-low hover:text-text-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>NovelListView — 小说项目列表</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Serif+SC:wght@400;600;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary-container": "#947dff",
+                        "outline-variant": "#484555",
+                        "surface-container-low": "#1c1a24",
+                        "error-container": "#93000a",
+                        "on-surface": "#e6e0ee",
+                        "surface-container-high": "#2b2932",
+                        "primary": "#cabeff",
+                        "text-secondary": "#9B97A8",
+                        "inverse-primary": "#613de0",
+                        "on-secondary-fixed-variant": "#004f50",
+                        "on-error-container": "#ffdad6",
+                        "on-background": "#e6e0ee",
+                        "tertiary-fixed-dim": "#ffb77d",
+                        "tertiary-fixed": "#ffdcc3",
+                        "secondary-container": "#006262",
+                        "inverse-surface": "#e6e0ee",
+                        "error": "#F87171",
+                        "bg-surface": "#151820",
+                        "tertiary-container": "#d57a20",
+                        "secondary": "#87d3d3",
+                        "bg-elevated": "#1C2030",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed": "#1c0062",
+                        "background": "#14121b",
+                        "surface": "#14121b",
+                        "on-primary-fixed-variant": "#4918c8",
+                        "tertiary": "#ffb77d",
+                        "on-primary-container": "#2b0088",
+                        "on-tertiary-fixed-variant": "#6e3900",
+                        "outline": "#938ea1",
+                        "accent": "#F0A030",
+                        "secondary-fixed": "#a3f0ef",
+                        "info": "#60A5FA",
+                        "on-primary": "#32009a",
+                        "surface-tint": "#cabeff",
+                        "surface-dim": "#14121b",
+                        "warning": "#FBBF24",
+                        "on-secondary-fixed": "#002020",
+                        "bg-base": "#0D0F14",
+                        "editor-text": "#1A1A2E",
+                        "success": "#34D399",
+                        "surface-bright": "#3a3842",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-container": "#8edada",
+                        "on-error": "#690005",
+                        "surface-variant": "#36333e",
+                        "editor-bg": "#FDFCFA",
+                        "secondary-fixed-dim": "#87d3d3",
+                        "on-secondary": "#003737",
+                        "on-tertiary": "#4d2600",
+                        "surface-container": "#201e28",
+                        "inverse-on-surface": "#312f39",
+                        "on-tertiary-fixed": "#2f1500",
+                        "primary-fixed-dim": "#cabeff",
+                        "text-primary": "#E8E6F0",
+                        "on-tertiary-container": "#432100",
+                        "primary-fixed": "#e6deff"
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    spacing: {
+                        "lg": "16px",
+                        "4xl": "64px",
+                        "md": "12px",
+                        "xs": "4px",
+                        "3xl": "48px",
+                        "sm": "8px",
+                        "xl": "24px",
+                        "2xl": "32px"
+                    },
+                    fontFamily: {
+                        "heading-md": ["Noto Serif SC"],
+                        "heading-xl": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "heading-lg": ["Noto Serif SC"],
+                        "body-md": ["Inter"],
+                        "novel-body": ["Noto Serif SC"],
+                        "mono": ["JetBrains Mono"],
+                        "label-sm": ["Inter"]
+                    },
+                    fontSize: {
+                        "heading-md": ["18px", { "lineHeight": "1.4", "fontWeight": "600" }],
+                        "heading-xl": ["28px", { "lineHeight": "1.3", "letterSpacing": "0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "1.65", "fontWeight": "400" }],
+                        "heading-lg": ["22px", { "lineHeight": "1.35", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "novel-body": ["17px", { "lineHeight": "1.9", "letterSpacing": "0.03em", "fontWeight": "400" }],
+                        "mono": ["13px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "label-sm": ["11px", { "lineHeight": "1.3", "letterSpacing": "0.06em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+</head>
+<body class="bg-bg-base text-text-primary h-screen flex overflow-hidden font-body-md">
+<!-- SideNavBar Component -->
+<aside class="fixed left-0 top-0 h-screen w-[220px] border-r border-slate-800 dark:border-slate-800/50 bg-slate-900 dark:bg-slate-950 flex flex-col py-6 space-y-2 z-40">
+<!-- Header -->
+<div class="px-6 mb-6 flex items-center space-x-3">
+<div class="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden shrink-0">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="close up portrait of a young person in moody cinematic lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDrRRHewLxmxMdPbJ74IRkWWH5MVLehKjwbYB_mmF-_0Ovjor8ryZ6vt7gNgEYKkdVvUBK5FLSWQ3Vuz3LkEx8unkLDygNmJeVEbpmIu-_4nFiLHQrLH125cm8oIe7-3wmsjTQdpQtUP0XmcqNDgDwuf-VX_0Rl69uWevLW6GpBm1d4PbjI1ehoh2ddLE9BhW14RNLVRfqoS0PASiHnoFwi1QFlFZBQhuKnmUaLMR1eW09rt57jSTjCaE1FGF5yvjphWaJWBWOCIPHx"/>
+</div>
+<div>
+<h1 class="text-lg font-serif font-black text-slate-100 leading-tight">书房助手</h1>
+<p class="text-xs text-text-secondary">Ink-Night Study</p>
+</div>
+</div>
+<!-- Main Navigation -->
+<nav class="flex-1 space-y-1">
+<!-- Active Item: 我的作品 -->
+<a class="flex items-center space-x-3 bg-violet-500/10 text-violet-400 border-l-4 border-violet-500 py-3 px-4 font-sans text-sm tracking-normal" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="auto_stories">auto_stories</span>
+<span>我的作品</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 font-sans text-sm tracking-normal" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="lightbulb_outline">lightbulb_outline</span>
+<span>灵感库</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 font-sans text-sm tracking-normal" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="groups">groups</span>
+<span>角色档案</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 font-sans text-sm tracking-normal" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="public">public</span>
+<span>世界设定</span>
+</a>
+</nav>
+<!-- CTA -->
+<div class="px-4 mt-auto mb-4">
+<button class="w-full bg-primary-container text-on-primary-container hover:bg-primary py-2 rounded-lg font-medium transition-colors shadow-[0_0_15px_rgba(148,125,255,0.15)] flex items-center justify-center space-x-2 text-sm">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>开启新篇章</span>
+</button>
+</div>
+<!-- Footer Navigation -->
+<div class="mt-auto space-y-1">
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 font-sans text-sm tracking-normal" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span>系统设置</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 font-sans text-sm tracking-normal" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="menu_book">menu_book</span>
+<span>使用指南</span>
+</a>
+</div>
+</aside>
+<!-- Main Canvas -->
+<main class="ml-[220px] flex-1 h-screen overflow-y-auto px-3xl py-2xl">
+<!-- Header -->
+<header class="flex justify-between items-end mb-2xl">
+<div>
+<h2 class="font-heading-xl text-heading-xl text-text-primary mb-xs">作品集</h2>
+<p class="font-body-md text-body-md text-text-secondary">管理你的所有创作项目</p>
+</div>
+<!-- Filters / Search -->
+<div class="flex items-center space-x-lg">
+<div class="relative">
+<span class="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-text-secondary text-[20px]">search</span>
+<input class="bg-surface-container border border-outline-variant rounded-lg pl-2xl pr-md py-sm text-sm text-text-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none w-64 transition-all placeholder:text-outline" placeholder="搜索书名或标签..." type="text"/>
+</div>
+<button class="flex items-center space-x-2 bg-surface-container border border-outline-variant px-md py-sm rounded-lg hover:bg-surface-highest transition-colors text-sm text-text-primary">
+<span class="material-symbols-outlined text-[18px]">filter_list</span>
+<span>筛选</span>
+</button>
+</div>
+</header>
+<!-- Grid Layout -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-xl">
+<!-- Card: Writing -->
+<article class="bg-surface border border-outline-variant rounded-xl p-xl hover:border-outline hover:bg-surface-variant transition-all duration-300 cursor-pointer group flex flex-col min-h-[260px] relative overflow-hidden">
+<!-- Top Row: Title & Badge -->
+<div class="flex justify-between items-start mb-md">
+<h3 class="font-heading-lg text-heading-lg text-text-primary group-hover:text-primary transition-colors pr-4">星河边境</h3>
+<span class="inline-flex items-center space-x-1 bg-success/10 border border-success/20 text-success px-2 py-1 rounded-md text-xs font-medium shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+<span>撰写中</span>
+</span>
+</div>
+<p class="font-body-md text-body-md text-text-secondary line-clamp-2 mb-lg">
+                    在人类涉足猎户座旋臂的第三个世纪，边缘星系的信号塔突然接收到一段来自未知深渊的求救频段...
+                </p>
+<!-- Tags -->
+<div class="flex flex-wrap gap-2 mb-auto">
+<span class="bg-surface-container text-text-secondary font-label-sm text-label-sm px-2 py-1 rounded border border-outline-variant/30">科幻</span>
+<span class="bg-surface-container text-text-secondary font-label-sm text-label-sm px-2 py-1 rounded border border-outline-variant/30">太空歌剧</span>
+<span class="bg-surface-container text-text-secondary font-label-sm text-label-sm px-2 py-1 rounded border border-outline-variant/30">群像</span>
+</div>
+<!-- Footer -->
+<div class="flex justify-between items-center mt-xl pt-md border-t border-outline-variant/50">
+<div class="flex items-center space-x-1 text-text-secondary font-mono text-mono">
+<span class="material-symbols-outlined text-[16px]">segment</span>
+<span>142,500 字</span>
+</div>
+<div class="flex items-center space-x-1 text-outline font-body-md text-xs">
+<span class="material-symbols-outlined text-[14px]">update</span>
+<span>2小时前编辑</span>
+</div>
+</div>
+</article>
+<!-- Card: Done -->
+<article class="bg-surface border border-outline-variant rounded-xl p-xl hover:border-outline hover:bg-surface-variant transition-all duration-300 cursor-pointer group flex flex-col min-h-[260px] relative overflow-hidden">
+<div class="flex justify-between items-start mb-md">
+<h3 class="font-heading-lg text-heading-lg text-text-primary group-hover:text-primary transition-colors pr-4">长陵旧梦</h3>
+<span class="inline-flex items-center bg-info/10 border border-info/20 text-info px-2 py-1 rounded-md text-xs font-medium shrink-0">
+<span>已完结</span>
+</span>
+</div>
+<p class="font-body-md text-body-md text-text-secondary line-clamp-2 mb-lg">
+                    元和十三年，长安城飘起了一场罕见的大雪，长陵的守墓人枯坐一夜，等来了一位不速之客。
+                </p>
+<div class="flex flex-wrap gap-2 mb-auto">
+<span class="bg-surface-container text-text-secondary font-label-sm text-label-sm px-2 py-1 rounded border border-outline-variant/30">古言</span>
+<span class="bg-surface-container text-text-secondary font-label-sm text-label-sm px-2 py-1 rounded border border-outline-variant/30">权谋</span>
+</div>
+<div class="flex justify-between items-center mt-xl pt-md border-t border-outline-variant/50">
+<div class="flex items-center space-x-1 text-text-secondary font-mono text-mono">
+<span class="material-symbols-outlined text-[16px]">segment</span>
+<span>480,200 字</span>
+</div>
+<div class="flex items-center space-x-1 text-outline font-body-md text-xs">
+<span class="material-symbols-outlined text-[14px]">event_available</span>
+<span>2023-11-15</span>
+</div>
+</div>
+</article>
+<!-- Card: Writing (AI Assisted) -->
+<article class="bg-surface border border-outline-variant rounded-xl p-xl hover:border-outline hover:bg-surface-variant transition-all duration-300 cursor-pointer group flex flex-col min-h-[260px] relative overflow-hidden">
+<div class="absolute top-0 right-0 w-16 h-16 bg-accent/5 rounded-bl-full pointer-events-none"></div>
+<div class="flex justify-between items-start mb-md">
+<h3 class="font-heading-lg text-heading-lg text-text-primary group-hover:text-primary transition-colors pr-4 flex items-center gap-2">
+                        深夜食堂的幽灵
+                        <span class="material-symbols-outlined text-accent text-[18px]" title="包含AI协作内容">auto_awesome</span>
+</h3>
+<span class="inline-flex items-center space-x-1 bg-success/10 border border-success/20 text-success px-2 py-1 rounded-md text-xs font-medium shrink-0">
+<span class="w-1.5 h-1.5 rounded-full bg-success animate-pulse"></span>
+<span>撰写中</span>
+</span>
+</div>
+<p class="font-body-md text-body-md text-text-secondary line-clamp-2 mb-lg">
+                    老李的面馆总在凌晨两点准时迎来一位特殊的客人，他不点餐，只看着锅里翻滚的热气发呆。
+                </p>
+<div class="flex flex-wrap gap-2 mb-auto">
+<span class="bg-surface-container text-text-secondary font-label-sm text-label-sm px-2 py-1 rounded border border-outline-variant/30">都市异闻</span>
+<span class="bg-surface-container text-text-secondary font-label-sm text-label-sm px-2 py-1 rounded border border-outline-variant/30">治愈</span>
+</div>
+<div class="flex justify-between items-center mt-xl pt-md border-t border-outline-variant/50">
+<div class="flex items-center space-x-1 text-text-secondary font-mono text-mono">
+<span class="material-symbols-outlined text-[16px]">segment</span>
+<span>54,300 字</span>
+</div>
+<div class="flex items-center space-x-1 text-outline font-body-md text-xs">
+<span class="material-symbols-outlined text-[14px]">update</span>
+<span>昨天 23:45</span>
+</div>
+</div>
+</article>
+<!-- Card: Archived -->
+<article class="bg-surface-container-low border border-outline-variant/50 rounded-xl p-xl hover:border-outline-variant hover:bg-surface-container transition-all duration-300 cursor-pointer group flex flex-col min-h-[260px] opacity-80">
+<div class="flex justify-between items-start mb-md">
+<h3 class="font-heading-lg text-heading-lg text-text-secondary group-hover:text-text-primary transition-colors pr-4">深渊回响</h3>
+<span class="inline-flex items-center bg-surface-variant border border-outline-variant/50 text-text-secondary px-2 py-1 rounded-md text-xs font-medium shrink-0">
+<span>已归档</span>
+</span>
+</div>
+<p class="font-body-md text-body-md text-outline line-clamp-2 mb-lg">
+                    废弃提案，设定冲突较多，待重构。
+                </p>
+<div class="flex flex-wrap gap-2 mb-auto">
+<span class="bg-surface-container text-outline font-label-sm text-label-sm px-2 py-1 rounded border border-outline-variant/20">草稿</span>
+<span class="bg-surface-container text-outline font-label-sm text-label-sm px-2 py-1 rounded border border-outline-variant/20">克苏鲁</span>
+</div>
+<div class="flex justify-between items-center mt-xl pt-md border-t border-outline-variant/30">
+<div class="flex items-center space-x-1 text-outline font-mono text-mono">
+<span class="material-symbols-outlined text-[16px]">segment</span>
+<span>12,000 字</span>
+</div>
+<div class="flex items-center space-x-1 text-outline font-body-md text-xs">
+<span class="material-symbols-outlined text-[14px]">inventory_2</span>
+<span>2023-08-10</span>
+</div>
+</div>
+</article>
+<!-- Placeholder: + New Novel -->
+<div class="border-2 border-dashed border-outline-variant rounded-xl flex flex-col items-center justify-center p-xl text-text-secondary hover:text-primary hover:border-primary hover:bg-primary/5 transition-all cursor-pointer min-h-[260px] group">
+<div class="w-16 h-16 rounded-full bg-surface-container flex items-center justify-center mb-md group-hover:bg-primary/20 transition-colors">
+<span class="material-symbols-outlined text-3xl group-hover:scale-110 transition-transform">add_box</span>
+</div>
+<h3 class="font-heading-md text-heading-md mb-xs text-text-primary group-hover:text-primary">创建新作品</h3>
+<p class="font-body-md text-body-md text-outline text-center">点击开始一段新的故事旅程，<br/>支持导入大纲或空白开始。</p>
+</div>
+</div>
+</main>
+</body></html>

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Extraction Review - Ink-Night Study</title>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Serif+SC:wght@400;600;700;900&amp;display=swap" rel="stylesheet"/>
+<!-- Material Symbols -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#947dff",
+                        "outline-variant": "#484555",
+                        "surface-container-low": "#1c1a24",
+                        "error-container": "#93000a",
+                        "on-surface": "#e6e0ee",
+                        "surface-container-high": "#2b2932",
+                        "primary": "#cabeff",
+                        "text-secondary": "#9B97A8",
+                        "inverse-primary": "#613de0",
+                        "on-secondary-fixed-variant": "#004f50",
+                        "on-error-container": "#ffdad6",
+                        "on-background": "#e6e0ee",
+                        "tertiary-fixed-dim": "#ffb77d",
+                        "tertiary-fixed": "#ffdcc3",
+                        "secondary-container": "#006262",
+                        "inverse-surface": "#e6e0ee",
+                        "error": "#F87171",
+                        "bg-surface": "#151820",
+                        "tertiary-container": "#d57a20",
+                        "secondary": "#87d3d3",
+                        "bg-elevated": "#1C2030",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed": "#1c0062",
+                        "background": "#14121b",
+                        "surface": "#14121b",
+                        "on-primary-fixed-variant": "#4918c8",
+                        "tertiary": "#ffb77d",
+                        "on-primary-container": "#2b0088",
+                        "on-tertiary-fixed-variant": "#6e3900",
+                        "outline": "#938ea1",
+                        "accent": "#F0A030",
+                        "secondary-fixed": "#a3f0ef",
+                        "info": "#60A5FA",
+                        "on-primary": "#32009a",
+                        "surface-tint": "#cabeff",
+                        "surface-dim": "#14121b",
+                        "warning": "#FBBF24",
+                        "on-secondary-fixed": "#002020",
+                        "bg-base": "#0D0F14",
+                        "editor-text": "#1A1A2E",
+                        "success": "#34D399",
+                        "surface-bright": "#3a3842",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-container": "#8edada",
+                        "on-error": "#690005",
+                        "surface-variant": "#36333e",
+                        "editor-bg": "#FDFCFA",
+                        "secondary-fixed-dim": "#87d3d3",
+                        "on-secondary": "#003737",
+                        "on-tertiary": "#4d2600",
+                        "surface-container": "#201e28",
+                        "inverse-on-surface": "#312f39",
+                        "on-tertiary-fixed": "#2f1500",
+                        "primary-fixed-dim": "#cabeff",
+                        "text-primary": "#E8E6F0",
+                        "on-tertiary-container": "#432100",
+                        "primary-fixed": "#e6deff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "16px",
+                        "4xl": "64px",
+                        "md": "12px",
+                        "xs": "4px",
+                        "3xl": "48px",
+                        "sm": "8px",
+                        "xl": "24px",
+                        "2xl": "32px"
+                    },
+                    "fontFamily": {
+                        "heading-md": ["Noto Serif SC"],
+                        "heading-xl": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "heading-lg": ["Noto Serif SC"],
+                        "body-md": ["Inter"],
+                        "novel-body": ["Noto Serif SC"],
+                        "mono": ["JetBrains Mono"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "heading-md": ["18px", {"lineHeight": "1.4", "fontWeight": "600"}],
+                        "heading-xl": ["28px", {"lineHeight": "1.3", "letterSpacing": "0.02em", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "1.65", "fontWeight": "400"}],
+                        "heading-lg": ["22px", {"lineHeight": "1.35", "fontWeight": "700"}],
+                        "body-md": ["14px", {"lineHeight": "1.6", "fontWeight": "400"}],
+                        "novel-body": ["17px", {"lineHeight": "1.9", "letterSpacing": "0.03em", "fontWeight": "400"}],
+                        "mono": ["13px", {"lineHeight": "1.5", "fontWeight": "400"}],
+                        "label-sm": ["11px", {"lineHeight": "1.3", "letterSpacing": "0.06em", "fontWeight": "500"}]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-base text-text-primary antialiased min-h-screen flex selection:bg-primary/30 selection:text-primary-fixed">
+<!-- JSON Component: SideNavBar -->
+<aside class="bg-slate-900 dark:bg-slate-950 text-violet-500 dark:text-violet-400 font-sans text-sm tracking-normal fixed left-0 top-0 h-screen w-[220px] border-r border-slate-800 dark:border-slate-800/50 flex flex-col h-full py-6 space-y-2 z-50">
+<!-- Header -->
+<div class="px-6 mb-8 flex flex-col gap-2">
+<h1 class="text-lg font-serif font-black text-slate-100">书房助手</h1>
+<span class="text-xs text-slate-400">Ink-Night Study</span>
+</div>
+<!-- CTA -->
+<div class="px-4 mb-4">
+<button class="w-full bg-violet-600 hover:bg-violet-500 text-white py-2 rounded-lg transition-colors flex items-center justify-center gap-2 text-sm font-medium">
+<span class="material-symbols-outlined text-sm">add</span>
+                开启新篇章
+            </button>
+</div>
+<!-- Navigation Tabs -->
+<nav class="flex-1 px-2 space-y-1">
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">auto_stories</span>
+<span>我的作品</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">lightbulb_outline</span>
+<span>灵感库</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">groups</span>
+<span>角色档案</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">public</span>
+<span>世界设定</span>
+</a>
+</nav>
+<!-- Footer Tabs -->
+<div class="px-2 mt-auto space-y-1">
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">settings</span>
+<span>系统设置</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">menu_book</span>
+<span>使用指南</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Wrapper -->
+<div class="ml-[220px] flex-1 flex flex-col min-h-screen relative">
+<!-- JSON Component: TopAppBar -->
+<header class="bg-slate-900/90 backdrop-blur-md dark:bg-slate-950/90 text-violet-500 dark:text-violet-400 font-sans text-sm font-medium tracking-wide docked full-width top-0 z-40 border-b border-slate-800 dark:border-slate-800/50 flex justify-between items-center w-full px-6 py-3 sticky">
+<!-- Brand/Title Area -->
+<div class="flex items-center gap-4">
+<span class="text-xl font-serif font-bold text-slate-100 tracking-tight">灵境 2.0</span>
+<div class="h-4 w-px bg-slate-700 mx-2"></div>
+<span class="text-slate-400 text-sm">抽取审核视图</span>
+</div>
+<!-- Actions Area -->
+<div class="flex items-center gap-2">
+<button class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors active:scale-95">
+<span class="material-symbols-outlined">auto_awesome</span>
+</button>
+<button class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors active:scale-95 relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-accent rounded-full"></span>
+</button>
+<button class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors active:scale-95 ml-2">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Canvas Area -->
+<main class="flex-1 p-2xl max-w-[1000px] w-full mx-auto">
+<!-- Page Header -->
+<div class="mb-xl flex items-end justify-between">
+<div>
+<div class="flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-accent text-xl" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<h2 class="font-heading-xl text-heading-xl text-text-primary">AI 知识抽取</h2>
+</div>
+<p class="font-body-md text-body-md text-text-secondary">
+                        基于最新编写的章节内容，AI 发现了 <span class="text-accent font-medium">3</span> 处可能的世界设定与角色档案更新。请审核并确认。
+                    </p>
+</div>
+<div class="flex gap-md">
+<button class="px-4 py-2 rounded-lg font-label-sm text-label-sm border border-outline-variant text-text-secondary hover:bg-surface-variant transition-colors">
+                        全部拒绝
+                    </button>
+<button class="px-4 py-2 rounded-lg font-label-sm text-label-sm bg-primary/10 text-primary hover:bg-primary/20 transition-colors flex items-center gap-2">
+<span class="material-symbols-outlined text-sm">done_all</span>
+                        全部接受
+                    </button>
+</div>
+</div>
+<!-- Source Context Panel -->
+<div class="bg-surface-container-low border border-outline-variant/50 rounded-xl p-lg mb-2xl">
+<div class="flex items-center gap-2 mb-md">
+<span class="material-symbols-outlined text-text-secondary text-sm">format_quote</span>
+<span class="font-label-sm text-label-sm text-text-secondary uppercase tracking-widest">提取来源片段</span>
+</div>
+<p class="font-novel-body text-novel-body text-text-primary italic opacity-80 border-l-2 border-outline-variant pl-4">
+                    "林风握紧了手中的黑剑，剑身在幽暗密林的瘴气中泛起一丝冷冽的光。他知道，这片被誉为'死亡之海'的森林，其危险程度远超世人想象，哪怕是凌云宗的内门弟子也不敢轻易涉足。"
+                </p>
+</div>
+<!-- Review Cards Grid -->
+<div class="flex flex-col gap-xl">
+<!-- Card 1: Addition (Green) -->
+<article class="bg-surface border border-outline-variant rounded-xl p-lg flex flex-col gap-lg transition-transform hover:-translate-y-px hover:border-outline">
+<header class="flex justify-between items-start">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-variant flex items-center justify-center text-text-secondary">
+<span class="material-symbols-outlined">person</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-accent bg-accent/10 px-2 py-0.5 rounded">新增信息</span>
+<h3 class="font-heading-md text-heading-md text-text-primary">林风</h3>
+</div>
+<span class="font-body-md text-body-md text-text-secondary">角色档案</span>
+</div>
+</div>
+</header>
+<div class="bg-surface-container-lowest border border-success/20 rounded-lg p-md">
+<table class="w-full font-mono text-mono text-left">
+<tbody>
+<tr class="border-b border-outline-variant/30 last:border-0">
+<td class="py-2 text-text-secondary w-24 align-top">随身物品</td>
+<td class="py-2">
+<div class="flex items-start gap-2 text-success">
+<span class="material-symbols-outlined text-sm mt-0.5">add</span>
+<span>黑剑 (特殊武器)</span>
+</div>
+</td>
+</tr>
+<tr class="border-b border-outline-variant/30 last:border-0">
+<td class="py-2 text-text-secondary w-24 align-top">所属势力</td>
+<td class="py-2">
+<div class="flex items-start gap-2 text-success">
+<span class="material-symbols-outlined text-sm mt-0.5">add</span>
+<span>凌云宗 (推测关联)</span>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<footer class="flex justify-end gap-md pt-2">
+<button class="px-4 py-1.5 rounded bg-transparent text-text-secondary hover:text-error hover:bg-error/10 font-label-sm text-label-sm transition-colors">
+                            拒绝
+                        </button>
+<button class="px-4 py-1.5 rounded bg-transparent border border-outline-variant text-text-primary hover:bg-surface-variant font-label-sm text-label-sm transition-colors">
+                            编辑
+                        </button>
+<button class="px-4 py-1.5 rounded bg-success/10 text-success border border-success/30 hover:bg-success/20 font-label-sm text-label-sm transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">check</span>
+                            接受新增
+                        </button>
+</footer>
+</article>
+<!-- Card 2: Conflict (Red/Green) -->
+<article class="bg-surface border border-error/30 rounded-xl p-lg flex flex-col gap-lg shadow-[0_0_15px_rgba(248,113,113,0.05)] transition-transform hover:-translate-y-px">
+<header class="flex justify-between items-start">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-variant flex items-center justify-center text-text-secondary">
+<span class="material-symbols-outlined">public</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-error bg-error/10 px-2 py-0.5 rounded">设定冲突</span>
+<h3 class="font-heading-md text-heading-md text-text-primary">幽暗密林</h3>
+</div>
+<span class="font-body-md text-body-md text-text-secondary">地理志 / 危险区域</span>
+</div>
+</div>
+</header>
+<div class="grid grid-cols-2 gap-md">
+<!-- Old State -->
+<div class="bg-surface-container-lowest border border-outline-variant rounded-lg p-md opacity-70">
+<div class="font-label-sm text-label-sm text-text-secondary mb-2 uppercase">当前库内设定</div>
+<div class="font-mono text-mono">
+<div class="text-text-secondary mb-1">别名: <span class="text-text-primary line-through">迷雾森林</span></div>
+<div class="text-text-secondary">危险等级: <span class="text-text-primary line-through">中等 (外围)</span></div>
+</div>
+</div>
+<!-- New State -->
+<div class="bg-surface-container-lowest border border-success/30 bg-success/5 rounded-lg p-md">
+<div class="font-label-sm text-label-sm text-success mb-2 uppercase flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">auto_awesome</span> 建议更新
+                            </div>
+<div class="font-mono text-mono">
+<div class="text-success mb-1 flex items-center gap-1">别名: 死亡之海</div>
+<div class="text-success flex items-center gap-1">危险等级: 极高 (远超世人想象)</div>
+</div>
+</div>
+</div>
+<footer class="flex justify-end gap-md pt-2">
+<button class="px-4 py-1.5 rounded bg-transparent text-text-secondary hover:text-error hover:bg-error/10 font-label-sm text-label-sm transition-colors">
+                            保持原设定 (拒绝)
+                        </button>
+<button class="px-4 py-1.5 rounded bg-transparent border border-outline-variant text-text-primary hover:bg-surface-variant font-label-sm text-label-sm transition-colors">
+                            合并编辑
+                        </button>
+<button class="px-4 py-1.5 rounded bg-success/10 text-success border border-success/30 hover:bg-success/20 font-label-sm text-label-sm transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">published_with_changes</span>
+                            覆盖更新
+                        </button>
+</footer>
+</article>
+<!-- Card 3: Minor Detail (Gray/Green) -->
+<article class="bg-surface border border-outline-variant rounded-xl p-lg flex flex-col gap-lg transition-transform hover:-translate-y-px hover:border-outline">
+<header class="flex justify-between items-start">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-variant flex items-center justify-center text-text-secondary">
+<span class="material-symbols-outlined">foggy</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm text-accent bg-accent/10 px-2 py-0.5 rounded">细节补充</span>
+<h3 class="font-heading-md text-heading-md text-text-primary">幽暗密林瘴气</h3>
+</div>
+<span class="font-body-md text-body-md text-text-secondary">世界设定 / 自然现象</span>
+</div>
+</div>
+</header>
+<div class="bg-surface-container-lowest border border-outline-variant/50 rounded-lg p-md">
+<div class="font-mono text-mono text-text-secondary flex items-start gap-2">
+<span class="material-symbols-outlined text-sm mt-0.5 text-success">add</span>
+<span>新增描述: <span class="text-text-primary">存在冷冽的反光现象，可能与特定材质（如黑剑）产生视觉或物理交互。</span></span>
+</div>
+</div>
+<footer class="flex justify-end gap-md pt-2">
+<button class="px-4 py-1.5 rounded bg-transparent text-text-secondary hover:text-error hover:bg-error/10 font-label-sm text-label-sm transition-colors">
+                            忽略
+                        </button>
+<button class="px-4 py-1.5 rounded bg-success/10 text-success border border-success/30 hover:bg-success/20 font-label-sm text-label-sm transition-colors flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">check</span>
+                            记录细节
+                        </button>
+</footer>
+</article>
+</div>
+</main>
+</div>
+</body></html>

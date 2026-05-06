@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Preset Management - Ink-Night Study</title>
+<!-- Google Fonts & Material Symbols -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Noto+Serif+SC:wght@400;600;700;900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration -->
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#947dff",
+                        "outline-variant": "#484555",
+                        "surface-container-low": "#1c1a24",
+                        "error-container": "#93000a",
+                        "on-surface": "#e6e0ee",
+                        "surface-container-high": "#2b2932",
+                        "primary": "#cabeff",
+                        "text-secondary": "#9B97A8",
+                        "inverse-primary": "#613de0",
+                        "on-secondary-fixed-variant": "#004f50",
+                        "on-error-container": "#ffdad6",
+                        "on-background": "#e6e0ee",
+                        "tertiary-fixed-dim": "#ffb77d",
+                        "tertiary-fixed": "#ffdcc3",
+                        "secondary-container": "#006262",
+                        "inverse-surface": "#e6e0ee",
+                        "error": "#F87171",
+                        "bg-surface": "#151820",
+                        "tertiary-container": "#d57a20",
+                        "secondary": "#87d3d3",
+                        "bg-elevated": "#1C2030",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed": "#1c0062",
+                        "background": "#14121b",
+                        "surface": "#14121b",
+                        "on-primary-fixed-variant": "#4918c8",
+                        "tertiary": "#ffb77d",
+                        "on-primary-container": "#2b0088",
+                        "on-tertiary-fixed-variant": "#6e3900",
+                        "outline": "#938ea1",
+                        "accent": "#F0A030",
+                        "secondary-fixed": "#a3f0ef",
+                        "info": "#60A5FA",
+                        "on-primary": "#32009a",
+                        "surface-tint": "#cabeff",
+                        "surface-dim": "#14121b",
+                        "warning": "#FBBF24",
+                        "on-secondary-fixed": "#002020",
+                        "bg-base": "#0D0F14",
+                        "editor-text": "#1A1A2E",
+                        "success": "#34D399",
+                        "surface-bright": "#3a3842",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-container": "#8edada",
+                        "on-error": "#690005",
+                        "surface-variant": "#36333e",
+                        "editor-bg": "#FDFCFA",
+                        "secondary-fixed-dim": "#87d3d3",
+                        "on-secondary": "#003737",
+                        "on-tertiary": "#4d2600",
+                        "surface-container": "#201e28",
+                        "inverse-on-surface": "#312f39",
+                        "on-tertiary-fixed": "#2f1500",
+                        "primary-fixed-dim": "#cabeff",
+                        "text-primary": "#E8E6F0",
+                        "on-tertiary-container": "#432100",
+                        "primary-fixed": "#e6deff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "16px",
+                        "4xl": "64px",
+                        "md": "12px",
+                        "xs": "4px",
+                        "3xl": "48px",
+                        "sm": "8px",
+                        "xl": "24px",
+                        "2xl": "32px"
+                    },
+                    "fontFamily": {
+                        "heading-md": ["Noto Serif SC"],
+                        "heading-xl": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "heading-lg": ["Noto Serif SC"],
+                        "body-md": ["Inter"],
+                        "novel-body": ["Noto Serif SC"],
+                        "mono": ["JetBrains Mono"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "heading-md": ["18px", { "lineHeight": "1.4", "fontWeight": "600" }],
+                        "heading-xl": ["28px", { "lineHeight": "1.3", "letterSpacing": "0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "1.65", "fontWeight": "400" }],
+                        "heading-lg": ["22px", { "lineHeight": "1.35", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "novel-body": ["17px", { "lineHeight": "1.9", "letterSpacing": "0.03em", "fontWeight": "400" }],
+                        "mono": ["13px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "label-sm": ["11px", { "lineHeight": "1.3", "letterSpacing": "0.06em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: theme('colors.background');
+        }
+        ::-webkit-scrollbar-thumb {
+            background: theme('colors.surface-variant');
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: theme('colors.outline-variant');
+        }
+    </style>
+</head>
+<body class="bg-background text-text-primary font-body-md h-screen overflow-hidden flex">
+<!-- Shared Component: SideNavBar -->
+<nav class="hidden md:flex flex-col bg-slate-900 dark:bg-slate-950 font-sans text-sm tracking-normal fixed left-0 top-0 h-screen w-[220px] border-r border-slate-800 dark:border-slate-800/50 py-6 space-y-2 z-50">
+<!-- Header -->
+<div class="px-6 mb-8 flex flex-col items-start gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-highest flex items-center justify-center border border-outline-variant overflow-hidden">
+<span class="material-symbols-outlined text-primary text-xl">stylus</span>
+</div>
+<div>
+<h2 class="text-lg font-serif font-black text-slate-100">书房助手</h2>
+<p class="text-xs text-text-secondary font-mono mt-1">Ink-Night Study</p>
+</div>
+</div>
+<!-- CTA -->
+<div class="px-4 mb-4">
+<button class="w-full py-2 px-4 rounded-lg bg-primary-container/10 text-primary border border-primary-container/30 hover:bg-primary-container/20 transition-colors flex items-center justify-center gap-2">
+<span class="material-symbols-outlined" style="font-size: 18px;">add</span>
+<span class="font-body-md text-body-md">开启新篇章</span>
+</button>
+</div>
+<!-- Main Tabs -->
+<div class="flex-1 flex flex-col gap-1 px-2">
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">auto_stories</span>
+<span>我的作品</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">lightbulb_outline</span>
+<span>灵感库</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">groups</span>
+<span>角色档案</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">public</span>
+<span>世界设定</span>
+</a>
+</div>
+<!-- Footer Tabs -->
+<div class="mt-auto px-2 pb-4 flex flex-col gap-1 border-t border-slate-800/50 pt-4">
+<!-- Active State on "系统设置" (System Settings) based on semantic mapping for Preset Management -->
+<a class="flex items-center space-x-3 bg-violet-500/10 text-violet-400 border-l-4 border-violet-500 py-3 px-4 rounded-r-lg" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-medium">系统设置</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<span>使用指南</span>
+</a>
+</div>
+</nav>
+<!-- Main Content Wrapper -->
+<div class="flex-1 flex flex-col ml-[220px] w-[calc(100%-220px)] relative">
+<!-- Shared Component: TopAppBar -->
+<header class="bg-slate-900/90 backdrop-blur-md dark:bg-slate-950/90 font-sans text-sm font-medium tracking-wide docked full-width top-0 z-40 border-b border-slate-800 dark:border-slate-800/50 flex justify-between items-center w-full px-6 py-3 absolute h-[60px]">
+<div class="flex items-center gap-4">
+<span class="text-xl font-serif font-bold text-slate-100 tracking-tight">灵境 2.0</span>
+</div>
+<div class="flex items-center gap-2">
+<!-- Search Box aligned right as per JSON "search_bar": "on_right" -->
+<div class="relative hidden lg:block mr-4">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+<input class="bg-surface-container-highest border border-outline-variant rounded-full py-1.5 pl-9 pr-4 text-text-primary text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary w-64" placeholder="Search presets..." type="text"/>
+</div>
+<button class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors">
+<span class="material-symbols-outlined">auto_awesome</span>
+</button>
+<button class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors relative">
+<span class="material-symbols-outlined">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<button class="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Canvas Area -->
+<main class="flex-1 overflow-y-auto pt-[60px] p-2xl">
+<div class="max-w-[1200px] mx-auto">
+<!-- Page Header -->
+<div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-2xl border-b border-surface-variant pb-6">
+<div>
+<h1 class="font-heading-xl text-heading-xl text-text-primary mb-2">预设管理</h1>
+<p class="font-body-md text-body-md text-text-secondary max-w-2xl">
+                            管理全局模型配置、系统提示词 (System Prompts) 与角色渲染模板。支持 SillyTavern 格式的 JSON 预设文件导入。
+                        </p>
+</div>
+<div class="flex-shrink-0">
+<!-- Primary Button for Import -->
+<button class="bg-primary-container text-on-primary-container hover:bg-primary-fixed transition-colors rounded-lg px-6 py-2.5 flex items-center gap-2 shadow-[0_0_15px_rgba(148,125,255,0.15)] group relative overflow-hidden">
+<span class="material-symbols-outlined text-[20px] transition-transform group-hover:-translate-y-0.5">upload_file</span>
+<span class="font-body-md text-body-md font-medium">导入 JSON</span>
+<!-- Subtle highlight line top -->
+<div class="absolute top-0 left-0 right-0 h-[1px] bg-white/20"></div>
+</button>
+</div>
+</div>
+<!-- Filters & Views (Minimalist approach) -->
+<div class="flex gap-4 mb-lg font-mono text-mono">
+<button class="text-primary border-b-2 border-primary pb-1 px-1">全部预设 (12)</button>
+<button class="text-text-secondary hover:text-text-primary pb-1 px-1 transition-colors">角色专属 (4)</button>
+<button class="text-text-secondary hover:text-text-primary pb-1 px-1 transition-colors">世界设定 (3)</button>
+</div>
+<!-- Bento Grid for Presets -->
+<div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-xl">
+<!-- Card 1: Active/Default -->
+<div class="bg-surface-container rounded-xl border border-primary/30 p-xl flex flex-col relative group transition-all duration-300 hover:shadow-[0_4px_20px_-4px_rgba(20,18,27,0.5)] hover:-translate-y-0.5">
+<div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary/50 to-transparent rounded-t-xl"></div>
+<div class="flex justify-between items-start mb-4">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<h3 class="font-heading-md text-heading-md text-text-primary">默认核心引擎</h3>
+<span class="bg-primary/10 text-primary border border-primary/20 px-2 py-0.5 rounded text-[10px] font-mono tracking-wider">ACTIVE</span>
+</div>
+<p class="font-body-md text-body-md text-text-secondary line-clamp-2">专为日常对话与基础文本生成优化的平衡配置，具备良好的逻辑一致性。</p>
+</div>
+<button class="text-text-secondary hover:text-primary transition-colors">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<!-- Technical Stats - Mono Font -->
+<div class="mt-auto pt-4 border-t border-outline-variant/30 grid grid-cols-2 gap-4">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-text-secondary uppercase">模型参数</span>
+<div class="font-mono text-mono text-on-surface-variant flex gap-3">
+<span>T: <span class="text-primary-fixed-dim">0.8</span></span>
+<span>P: <span class="text-primary-fixed-dim">0.9</span></span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-text-secondary uppercase">提示词结构</span>
+<div class="flex items-center gap-1 font-mono text-mono text-text-secondary">
+<span class="material-symbols-outlined text-[14px] text-accent">memory</span>
+<span>SYS + MAIN</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 2: Novel Writing (AI Accent) -->
+<div class="bg-surface-container-low rounded-xl border border-outline-variant p-xl flex flex-col group transition-all duration-300 hover:border-surface-variant hover:bg-surface-container hover:-translate-y-0.5">
+<div class="flex justify-between items-start mb-4">
+<div>
+<div class="flex items-center gap-2 mb-1">
+<h3 class="font-heading-md text-heading-md text-text-primary">墨夜长篇小说</h3>
+</div>
+<p class="font-body-md text-body-md text-text-secondary line-clamp-2">强化长文本记忆与场景描绘能力，Temperature 较高以激发创造性。</p>
+</div>
+<button class="text-text-secondary hover:text-text-primary transition-colors opacity-0 group-hover:opacity-100">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<!-- Technical Stats - Mono Font -->
+<div class="mt-auto pt-4 border-t border-outline-variant/30 grid grid-cols-2 gap-4">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-text-secondary uppercase">模型参数</span>
+<div class="font-mono text-mono text-on-surface-variant flex gap-3">
+<span>T: <span class="text-tertiary">1.2</span></span>
+<span>P: <span class="text-tertiary">0.95</span></span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-text-secondary uppercase">提示词结构</span>
+<div class="flex items-center gap-1 font-mono text-mono text-text-secondary">
+<span class="material-symbols-outlined text-[14px] text-accent">edit_note</span>
+<span>ADV_FORMAT</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 3: SillyTavern Imported -->
+<div class="bg-surface-container-low rounded-xl border border-outline-variant p-xl flex flex-col group transition-all duration-300 hover:border-surface-variant hover:bg-surface-container hover:-translate-y-0.5 relative overflow-hidden">
+<div class="flex justify-between items-start mb-4">
+<div class="pr-6">
+<div class="flex items-center gap-2 mb-1">
+<h3 class="font-heading-md text-heading-md text-text-primary">ST-Roleplay-v4</h3>
+<span class="material-symbols-outlined text-[16px] text-secondary">file_download</span>
+</div>
+<p class="font-body-md text-body-md text-text-secondary line-clamp-2">从 SillyTavern 导入的沉浸式角色扮演预设，包含深度越狱提示词与复杂的后置处理规则。</p>
+</div>
+<button class="text-text-secondary hover:text-text-primary transition-colors opacity-0 group-hover:opacity-100">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<!-- Technical Stats - Mono Font -->
+<div class="mt-auto pt-4 border-t border-outline-variant/30 grid grid-cols-2 gap-4">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-text-secondary uppercase">模型参数</span>
+<div class="font-mono text-mono text-on-surface-variant flex gap-3">
+<span>T: <span>1.0</span></span>
+<span>P: <span>0.9</span></span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-text-secondary uppercase">提示词片段</span>
+<div class="flex gap-2 font-mono text-mono">
+<span class="bg-surface-highest text-text-secondary px-1.5 py-0.5 rounded text-[11px]">SYS: 2</span>
+<span class="bg-surface-highest text-error px-1.5 py-0.5 rounded text-[11px]">JB: 1</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Add New Card Slot (Dashed) -->
+<button class="bg-transparent border-2 border-dashed border-outline-variant rounded-xl p-xl flex flex-col items-center justify-center gap-3 group transition-colors hover:border-primary/50 hover:bg-surface-container/30 min-h-[220px]">
+<div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-text-secondary group-hover:text-primary transition-colors group-hover:bg-primary/10">
+<span class="material-symbols-outlined text-[24px]">add</span>
+</div>
+<span class="font-heading-md text-heading-md text-text-secondary group-hover:text-primary transition-colors">创建空白预设</span>
+</button>
+</div>
+</div>
+</main>
+</div>
+<!-- Modal overlay: Import JSON (Rendered visually active for design demonstration) -->
+<!-- In a real app, logic would toggle the 'hidden' class based on state -->
+<div class="fixed inset-0 z-50 flex items-center justify-center">
+<!-- Backdrop with tonal layer -->
+<div class="absolute inset-0 bg-base/80 backdrop-blur-sm pointer-events-none"></div>
+<!-- Modal Card -->
+<div class="relative bg-surface-container-highest border border-outline-variant rounded-2xl w-full max-w-lg shadow-[0_24px_48px_-12px_rgba(13,15,20,0.8)] overflow-hidden">
+<!-- Modal Header -->
+<div class="px-6 py-4 border-b border-surface-variant flex justify-between items-center">
+<h2 class="font-heading-lg text-heading-lg text-text-primary">导入预设</h2>
+<button class="text-text-secondary hover:text-text-primary transition-colors">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="p-6">
+<p class="font-body-md text-body-md text-text-secondary mb-6">
+                    支持拖拽上传 <code>.json</code> 格式的配置文件。目前完全兼容 <strong>SillyTavern</strong> 的 API 设置与角色卡片格式。
+                </p>
+<!-- Dropzone -->
+<div class="border-2 border-dashed border-outline-variant rounded-xl p-8 flex flex-col items-center justify-center text-center bg-surface-container transition-colors hover:bg-surface-container-low hover:border-primary cursor-pointer group">
+<div class="w-16 h-16 mb-4 rounded-full bg-surface-highest flex items-center justify-center text-text-secondary group-hover:text-primary group-hover:bg-primary/10 transition-colors">
+<span class="material-symbols-outlined text-3xl">file_json</span>
+</div>
+<span class="font-body-lg text-body-lg text-text-primary mb-1">点击选择文件 或 拖拽至此处</span>
+<span class="font-mono text-mono text-text-secondary text-[12px]">Max file size: 5MB</span>
+</div>
+<!-- URL Import alternative -->
+<div class="mt-6">
+<label class="block font-label-sm text-label-sm text-text-secondary uppercase mb-2">或从 URL 导入</label>
+<div class="flex gap-2">
+<input class="flex-1 bg-surface-container border border-outline-variant rounded-lg px-3 py-2 font-mono text-mono text-text-primary focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50" placeholder="https://raw.githubusercontent.com/..." type="text"/>
+<button class="bg-surface-variant text-text-primary px-4 py-2 rounded-lg font-body-md hover:bg-outline-variant transition-colors">拉取</button>
+</div>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="px-6 py-4 bg-surface-container border-t border-surface-variant flex justify-end gap-3">
+<button class="px-5 py-2 rounded-lg font-body-md text-text-secondary hover:bg-surface-highest hover:text-text-primary transition-colors">
+                    取消
+                </button>
+<button class="px-5 py-2 rounded-lg font-body-md bg-primary-container text-on-primary-container hover:bg-primary-fixed transition-colors shadow-sm">
+                    解析并导入
+                </button>
+</div>
+</div>
+</div>
+</body></html>

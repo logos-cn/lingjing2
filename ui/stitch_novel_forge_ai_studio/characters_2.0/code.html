@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>灵境 2.0 - 角色档案</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400&amp;family=Noto+Serif+SC:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#947dff",
+                        "outline-variant": "#484555",
+                        "surface-container-low": "#1c1a24",
+                        "error-container": "#93000a",
+                        "on-surface": "#e6e0ee",
+                        "surface-container-high": "#2b2932",
+                        "primary": "#cabeff",
+                        "text-secondary": "#9B97A8",
+                        "inverse-primary": "#613de0",
+                        "on-secondary-fixed-variant": "#004f50",
+                        "on-error-container": "#ffdad6",
+                        "on-background": "#e6e0ee",
+                        "tertiary-fixed-dim": "#ffb77d",
+                        "tertiary-fixed": "#ffdcc3",
+                        "secondary-container": "#006262",
+                        "inverse-surface": "#e6e0ee",
+                        "error": "#F87171",
+                        "bg-surface": "#151820",
+                        "tertiary-container": "#d57a20",
+                        "secondary": "#87d3d3",
+                        "bg-elevated": "#1C2030",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed": "#1c0062",
+                        "background": "#14121b",
+                        "surface": "#14121b",
+                        "on-primary-fixed-variant": "#4918c8",
+                        "tertiary": "#ffb77d",
+                        "on-primary-container": "#2b0088",
+                        "on-tertiary-fixed-variant": "#6e3900",
+                        "outline": "#938ea1",
+                        "accent": "#F0A030",
+                        "secondary-fixed": "#a3f0ef",
+                        "info": "#60A5FA",
+                        "on-primary": "#32009a",
+                        "surface-tint": "#cabeff",
+                        "surface-dim": "#14121b",
+                        "warning": "#FBBF24",
+                        "on-secondary-fixed": "#002020",
+                        "bg-base": "#0D0F14",
+                        "editor-text": "#1A1A2E",
+                        "success": "#34D399",
+                        "surface-bright": "#3a3842",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-container": "#8edada",
+                        "on-error": "#690005",
+                        "surface-variant": "#36333e",
+                        "editor-bg": "#FDFCFA",
+                        "secondary-fixed-dim": "#87d3d3",
+                        "on-secondary": "#003737",
+                        "on-tertiary": "#4d2600",
+                        "surface-container": "#201e28",
+                        "inverse-on-surface": "#312f39",
+                        "on-tertiary-fixed": "#2f1500",
+                        "primary-fixed-dim": "#cabeff",
+                        "text-primary": "#E8E6F0",
+                        "on-tertiary-container": "#432100",
+                        "primary-fixed": "#e6deff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "16px",
+                        "4xl": "64px",
+                        "md": "12px",
+                        "xs": "4px",
+                        "3xl": "48px",
+                        "sm": "8px",
+                        "xl": "24px",
+                        "2xl": "32px"
+                    },
+                    "fontFamily": {
+                        "heading-md": ["Noto Serif SC"],
+                        "heading-xl": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "heading-lg": ["Noto Serif SC"],
+                        "body-md": ["Inter"],
+                        "novel-body": ["Noto Serif SC"],
+                        "mono": ["JetBrains Mono"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "heading-md": ["18px", { "lineHeight": "1.4", "fontWeight": "600" }],
+                        "heading-xl": ["28px", { "lineHeight": "1.3", "letterSpacing": "0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "1.65", "fontWeight": "400" }],
+                        "heading-lg": ["22px", { "lineHeight": "1.35", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "novel-body": ["17px", { "lineHeight": "1.9", "letterSpacing": "0.03em", "fontWeight": "400" }],
+                        "mono": ["13px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "label-sm": ["11px", { "lineHeight": "1.3", "letterSpacing": "0.06em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-base text-text-primary min-h-screen flex font-body-md">
+<!-- SideNavBar -->
+<aside class="fixed left-0 top-0 h-screen w-[220px] border-r border-slate-800 dark:border-slate-800/50 bg-slate-900 dark:bg-slate-950 flex flex-col h-full py-6 space-y-2 z-50">
+<div class="px-6 mb-8 flex items-center space-x-3">
+<div class="w-8 h-8 rounded-full bg-surface-container-high overflow-hidden">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Portrait of a user avatar, moody lighting, professional headshot" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBb8jvaw4N87vWKzyoBnn9i7lFSenuH-kjEdBMLT6eorGrAtrRUxHzpQHcmYvRPr369UgITYuLcuESJepY7463lQDEHZP5BunOGPXm2lANluKMAdBys51UTBMJVJ5McvvrxULZSSGIWcW-moXIT-uEzp5PVgW7sBVTgy8pCg4-9e3hfic3Kf98OnSTOKQPlT8d6kHkYbsKRjw3FASoK4zfOr_GwPvdHq_kF8bncv3GVzMLd_3lZBieosXA3MFbhAXR3HicACL03W8Ox"/>
+</div>
+<div>
+<h2 class="text-lg font-serif font-black text-slate-100">书房助手</h2>
+<p class="text-xs text-text-secondary font-mono">Ink-Night Study</p>
+</div>
+</div>
+<nav class="flex-1 px-2 space-y-1 font-sans text-sm tracking-normal">
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">auto_stories</span>
+<span>我的作品</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">lightbulb_outline</span>
+<span>灵感库</span>
+</a>
+<a class="flex items-center space-x-3 bg-violet-500/10 text-violet-400 border-l-4 border-violet-500 py-3 px-4 rounded-r-lg group" href="#">
+<span class="material-symbols-outlined text-lg">groups</span>
+<span class="font-medium">角色档案</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg group" href="#">
+<span class="material-symbols-outlined text-lg group-hover:translate-x-1 transition-transform">public</span>
+<span>世界设定</span>
+</a>
+</nav>
+<div class="px-4 mt-auto mb-6">
+<button class="w-full py-2.5 bg-primary-container text-on-primary-container rounded-lg font-medium hover:opacity-90 transition-opacity flex items-center justify-center space-x-2">
+<span class="material-symbols-outlined text-sm">edit</span>
+<span>开启新篇章</span>
+</button>
+</div>
+<div class="px-2 space-y-1 border-t border-slate-800 pt-4">
+<a class="flex items-center space-x-3 text-slate-400 py-2 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg text-sm" href="#">
+<span class="material-symbols-outlined text-[16px]">settings</span>
+<span>系统设置</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-2 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200 rounded-lg text-sm" href="#">
+<span class="material-symbols-outlined text-[16px]">menu_book</span>
+<span>使用指南</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="ml-[220px] flex-1 flex flex-col min-h-screen">
+<!-- TopAppBar -->
+<header class="bg-slate-900/90 backdrop-blur-md dark:bg-slate-950/90 docked full-width top-0 z-40 border-b border-slate-800 dark:border-slate-800/50 flex justify-between items-center w-full px-6 py-3 sticky">
+<div class="flex items-center space-x-4">
+<h1 class="text-xl font-serif font-bold text-slate-100 tracking-tight">灵境 2.0</h1>
+<div class="h-4 w-px bg-slate-700"></div>
+<span class="text-text-secondary font-sans text-sm font-medium tracking-wide">角色档案库</span>
+</div>
+<div class="flex items-center space-x-4">
+<div class="relative hidden md:block">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm">search</span>
+<input class="bg-bg-elevated border border-outline-variant rounded-full py-1.5 pl-9 pr-4 text-sm text-text-primary focus:border-primary-container focus:ring-1 focus:ring-primary-container/50 outline-none w-64 transition-all placeholder:text-slate-500" placeholder="搜索角色..." type="text"/>
+</div>
+<div class="flex items-center space-x-2 text-violet-500 dark:text-violet-400">
+<button class="p-2 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors active:scale-95 flex items-center justify-center relative">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-accent rounded-full"></span>
+</button>
+<button class="p-2 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors active:scale-95 flex items-center justify-center">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="p-2 hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg transition-colors active:scale-95 flex items-center justify-center">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Content Canvas -->
+<div class="flex-1 p-xl lg:p-2xl overflow-y-auto">
+<!-- Page Header & Actions -->
+<div class="flex justify-between items-end mb-xl">
+<div>
+<h2 class="font-heading-xl text-heading-xl text-slate-100 mb-2">主要出场人物</h2>
+<p class="text-text-secondary font-body-md text-body-md">管理故事中的核心角色与他们之间的复杂网络。</p>
+</div>
+<div class="flex items-center space-x-3">
+<div class="bg-surface-container-high rounded-lg p-1 flex">
+<button class="px-3 py-1.5 bg-surface-variant rounded-md text-slate-200 text-sm font-medium shadow-sm flex items-center space-x-1">
+<span class="material-symbols-outlined text-[18px]">grid_view</span>
+<span>卡片</span>
+</button>
+<button class="px-3 py-1.5 text-text-secondary hover:text-slate-200 rounded-md text-sm font-medium transition-colors flex items-center space-x-1">
+<span class="material-symbols-outlined text-[18px]">hub</span>
+<span>关系图谱</span>
+</button>
+</div>
+<button class="px-4 py-2 bg-primary-container text-on-primary-container rounded-lg font-medium hover:bg-primary transition-colors flex items-center space-x-2 text-sm shadow-[0_0_15px_rgba(148,125,255,0.2)]">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>新建角色</span>
+</button>
+</div>
+</div>
+<!-- Bento Grid of Character Cards -->
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-lg">
+<!-- Protagonist Card (Featured) -->
+<div class="col-span-1 md:col-span-2 xl:col-span-2 bg-surface border border-outline-variant rounded-xl overflow-hidden hover:border-primary/50 transition-colors group cursor-pointer flex flex-col md:flex-row relative">
+<div class="w-full md:w-2/5 h-48 md:h-auto bg-surface-container-low relative overflow-hidden">
+<img alt="Character Portrait" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity group-hover:scale-105 duration-500" data-alt="Moody cinematic portrait of a determined young man with dark hair in a sci-fi cyberpunk setting, neon reflections" src="https://lh3.googleusercontent.com/aida-public/AB6AXuApgaM8WDBR8N0RzRLgJ0vBjCMnrSPwCWfcBwy9BEXog2euEsKSQsnsr49y3CG6uh5z3tAFXwMRK0d_OByZm8Q24cVZvoSPVpm5fAcPMVDYREdI_xm0pu_2LzdrwSXOlJplWwBwdZBYoAX7gJQbfT7yb4mB57MM4RZMKFOe0XJliNxSiM1X33wDCzMWZerDNBmSnuMS8MIzxojouGeEN9WDbIqLnSy25Wj6unAHPwwjXkfPeFJ-h7qbp9tMXLhci0PvN_Ei2IIuTIb2"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface to-transparent md:bg-gradient-to-r"></div>
+<div class="absolute top-3 left-3 px-2 py-1 bg-surface/80 backdrop-blur-sm rounded text-xs font-mono text-primary border border-primary/20 flex items-center space-x-1">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span>主角 Protagonist</span>
+</div>
+</div>
+<div class="p-lg flex-1 flex flex-col justify-center bg-surface z-10">
+<div class="flex justify-between items-start mb-2">
+<div>
+<h3 class="font-heading-lg text-heading-lg text-slate-100">林溯 <span class="text-sm font-sans text-text-secondary ml-2 font-normal">Lin Su</span></h3>
+<p class="text-sm text-accent font-medium mt-1">代号：「夜枭」</p>
+</div>
+<button class="text-text-secondary hover:text-primary transition-colors opacity-0 group-hover:opacity-100">
+<span class="material-symbols-outlined">edit</span>
+</button>
+</div>
+<p class="font-body-sm text-sm text-on-surface-variant line-clamp-3 mb-4 mt-2">
+                            前独立调查员，在一次追踪仿生人叛逃事件中失去了记忆。性格孤僻但思维缜密，对某些特定的气味和声音有应激反应。目前在地下黑市经营一家古董书店作为掩护。
+                        </p>
+<div class="flex flex-wrap gap-2 mt-auto">
+<span class="px-2 py-1 bg-surface-container-high rounded-md text-xs text-text-secondary border border-outline-variant/50">执着</span>
+<span class="px-2 py-1 bg-surface-container-high rounded-md text-xs text-text-secondary border border-outline-variant/50">失忆者</span>
+<span class="px-2 py-1 bg-surface-container-high rounded-md text-xs text-text-secondary border border-outline-variant/50">高智商</span>
+</div>
+</div>
+</div>
+<!-- Secondary Character Card -->
+<div class="bg-surface border border-outline-variant rounded-xl overflow-hidden hover:border-primary/50 transition-all hover:-translate-y-1 group cursor-pointer flex flex-col">
+<div class="h-32 bg-surface-container-low relative overflow-hidden">
+<img alt="Character Portrait" class="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition-all duration-500" data-alt="Ethereal portrait of a woman with silver hair and striking eyes, soft diffuse lighting, cybernetic subtle implants" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhF-ikqPd_456RZAfjoietgnEYsIabu-GSs60tX0mRUiXJwppKtg2gHRl5L75sbtAntrzKYcF0IaFJ_Bd9We_YkKjS-FH3OjqwPrwFy_W2e5jgjc9uev_4o7P0WKugKGxbbfM9chzIiAX7-3vO-irutBVg__-w2jZuxbcXLCjtt4SLChQe-ib7KgZGxDiteM2ZCy5MYdf06W5yMFS9-scFavhMR1PNGaHTOneRIxfe7Wd7pCnVG7msVWAZlUbYTisR8OumWHlLqzdM"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface to-transparent"></div>
+<div class="absolute top-3 right-3 px-2 py-1 bg-surface/80 backdrop-blur-sm rounded text-xs font-mono text-secondary border border-secondary/20">
+                            重要配角
+                        </div>
+</div>
+<div class="p-lg flex-1 flex flex-col">
+<h3 class="font-heading-md text-heading-md text-slate-100">艾莉丝 <span class="text-xs font-sans text-text-secondary ml-2 font-normal">Iris</span></h3>
+<p class="text-xs text-text-secondary mt-1">身份：地下情报商</p>
+<p class="font-body-sm text-sm text-on-surface-variant line-clamp-2 mt-3 mb-4">
+                            看似天真烂漫的少女，实则是掌握着上层区核心秘密的数据窃贼。对林溯有一种莫名的熟悉感。
+                        </p>
+<div class="mt-auto flex justify-between items-center pt-3 border-t border-surface-container-high">
+<div class="flex -space-x-2">
+<div class="w-6 h-6 rounded-full border-2 border-surface bg-primary/20 flex items-center justify-center text-[10px] text-primary" title="与 林溯 有关">林</div>
+</div>
+<span class="text-xs text-text-secondary flex items-center"><span class="material-symbols-outlined text-[14px] mr-1">history_edu</span> 12 场次</span>
+</div>
+</div>
+</div>
+<!-- Antagonist Card -->
+<div class="bg-surface border border-outline-variant rounded-xl overflow-hidden hover:border-error/50 transition-all hover:-translate-y-1 group cursor-pointer flex flex-col">
+<div class="h-32 bg-surface-container-low relative overflow-hidden">
+<div class="absolute inset-0 bg-error/5 mix-blend-overlay z-10"></div>
+<img alt="Character Portrait" class="w-full h-full object-cover opacity-60 grayscale group-hover:grayscale-0 transition-all duration-500" data-alt="Intense close-up of an older man in shadows, harsh rim lighting, cold corporate sterile environment" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBiLqxq0HI7hUndmv6_1I1ruMaZch9yLDaOgKPHlv1tTfIHAybFiniEpdKwVMXFso0CWGocGPXdmpyKdsYaF7-79WnUg-mvVA2DI6j0Z3fID8kTKUW8y3mklkTrvCYuRlWG_FVjz1vu4U_S3223Unw_HBNmjlpvcV6ZXLZR9Fl-Fg_1jBC16L6zfT_Cfuf8MJuJNX9DjNdDh-_hxUv48d-Tn16q6VWshBalhYIC6STJ84vpajOEJksYtbvkwKVdGLMmaT2Slor880tG"/>
+<div class="absolute inset-0 bg-gradient-to-t from-surface to-transparent"></div>
+<div class="absolute top-3 right-3 px-2 py-1 bg-surface/80 backdrop-blur-sm rounded text-xs font-mono text-error border border-error/20">
+                            反派
+                        </div>
+</div>
+<div class="p-lg flex-1 flex flex-col">
+<h3 class="font-heading-md text-heading-md text-slate-100">陈墨 <span class="text-xs font-sans text-text-secondary ml-2 font-normal">Chen Mo</span></h3>
+<p class="text-xs text-text-secondary mt-1">身份：「伊甸」财团执行官</p>
+<p class="font-body-sm text-sm text-on-surface-variant line-clamp-2 mt-3 mb-4">
+                            冷酷无情的理性主义者，推崇绝对的秩序与进化。林溯失忆前的顶头上司。
+                        </p>
+<div class="mt-auto flex justify-between items-center pt-3 border-t border-surface-container-high">
+<div class="flex -space-x-2">
+<div class="w-6 h-6 rounded-full border-2 border-surface bg-primary/20 flex items-center justify-center text-[10px] text-primary" title="与 林溯 有关">林</div>
+<div class="w-6 h-6 rounded-full border-2 border-surface bg-secondary/20 flex items-center justify-center text-[10px] text-secondary" title="与 艾莉丝 有关">艾</div>
+</div>
+<span class="text-xs text-text-secondary flex items-center"><span class="material-symbols-outlined text-[14px] mr-1">history_edu</span> 8 场次</span>
+</div>
+</div>
+</div>
+<!-- Add New Character Placeholder -->
+<div class="bg-transparent border-2 border-dashed border-outline-variant/50 rounded-xl flex flex-col items-center justify-center p-xl text-text-secondary hover:border-primary/50 hover:text-primary hover:bg-primary/5 transition-all cursor-pointer min-h-[240px]">
+<div class="w-12 h-12 rounded-full bg-surface-container-high flex items-center justify-center mb-3 group-hover:bg-primary/10">
+<span class="material-symbols-outlined text-2xl">person_add</span>
+</div>
+<span class="font-medium">添加新角色</span>
+<span class="text-xs mt-1 opacity-70">支持 AI 根据文本自动提取</span>
+</div>
+</div>
+<!-- AI Suggestion Banner -->
+<div class="mt-xl bg-surface-container-low border border-outline-variant/50 rounded-xl p-lg flex items-start space-x-4">
+<div class="mt-1">
+<span class="material-symbols-outlined text-accent text-xl" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+</div>
+<div>
+<h4 class="text-sm font-medium text-slate-200 mb-1">AI 角色分析建议</h4>
+<p class="text-xs text-text-secondary leading-relaxed">
+                        在最新章节《雨夜惊魂》中，出现了一名名为“老酒鬼”的边缘人物，与主角有3次互动。是否需要将其提炼为正式角色卡？
+                    </p>
+<div class="mt-3 flex space-x-3">
+<button class="text-xs font-medium text-primary hover:text-primary-fixed transition-colors">生成角色卡</button>
+<button class="text-xs font-medium text-text-secondary hover:text-slate-300 transition-colors">忽略</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Overlay / Modal (Detailed Character View - Hidden by default but shown for demonstration of design) -->
+<div class="fixed inset-0 z-50 flex items-center justify-center hidden" id="character-modal">
+<!-- Backdrop -->
+<div class="absolute inset-0 bg-base/80 backdrop-blur-sm"></div>
+<!-- Modal Content -->
+<div class="relative bg-bg-elevated w-full max-w-4xl max-h-[921px] rounded-2xl border border-surface-bright shadow-2xl flex flex-col overflow-hidden m-4">
+<!-- Modal Header -->
+<div class="flex justify-between items-center p-lg border-b border-surface-bright bg-surface/50">
+<div class="flex items-center space-x-3">
+<span class="font-heading-md text-heading-md text-slate-100">角色详情</span>
+<span class="px-2 py-0.5 bg-primary/10 text-primary text-xs rounded border border-primary/20">主角</span>
+</div>
+<button class="text-text-secondary hover:text-slate-200 transition-colors">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Modal Body -->
+<div class="flex-1 overflow-y-auto flex flex-col md:flex-row">
+<!-- Left Column: Portrait & Quick Stats -->
+<div class="w-full md:w-1/3 bg-surface-container-low p-lg border-r border-surface-bright">
+<div class="w-full aspect-[3/4] rounded-xl overflow-hidden mb-4 relative group">
+<img alt="Character Portrait" class="w-full h-full object-cover" data-alt="Moody cinematic portrait of a determined young man with dark hair in a sci-fi cyberpunk setting, neon reflections" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBhVFzrrAQ7dDX4MZqZwZbNKZx2DiPhcyUUN1bcobve5Y0U2Oa1WWHBbUGQp8vK60m0J9qVmXOTl381FSz46PcCqI6EDx8Ny4DIW1MjvamX4Y6hAmN0xgmuHKO43PI4-MPww-NUgOq1oZTn2-_OAoMtQUCu6hbq6UgBTcJygfrpxPs378JAR9dmDgSdmEqPwm05yL2IfJTmTW2_fUyT1rkQzg3dVkbQh3i2causOBMXWB-9VDTdbadKgDPsB5t8AkUT6kqvmpa_Li7U"/>
+<button class="absolute bottom-2 right-2 p-1.5 bg-base/80 backdrop-blur text-white rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
+<span class="material-symbols-outlined text-sm">edit</span>
+</button>
+</div>
+<div class="space-y-4">
+<div>
+<label class="text-[10px] uppercase tracking-wider text-text-secondary font-mono">姓名</label>
+<div class="font-heading-lg text-slate-100">林溯</div>
+</div>
+<div>
+<label class="text-[10px] uppercase tracking-wider text-text-secondary font-mono">别名/代号</label>
+<div class="text-sm text-slate-300">夜枭 (Night Owl)</div>
+</div>
+<div>
+<label class="text-[10px] uppercase tracking-wider text-text-secondary font-mono">年龄 / 状态</label>
+<div class="text-sm text-slate-300">约 28岁 / 存活</div>
+</div>
+<div class="pt-4 border-t border-surface-bright">
+<button class="w-full py-2 bg-surface border border-outline-variant rounded-lg text-sm flex items-center justify-center space-x-2 hover:bg-surface-bright transition-colors text-accent">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">auto_awesome</span>
+<span>AI 续写该角色</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Right Column: Details Tabs & Content -->
+<div class="flex-1 p-lg bg-bg-elevated flex flex-col">
+<!-- Tabs -->
+<div class="flex space-x-6 border-b border-surface-bright mb-6">
+<button class="pb-2 text-sm font-medium text-primary border-b-2 border-primary">核心设定</button>
+<button class="pb-2 text-sm font-medium text-text-secondary hover:text-slate-300">外观特征</button>
+<button class="pb-2 text-sm font-medium text-text-secondary hover:text-slate-300">性格心理</button>
+<button class="pb-2 text-sm font-medium text-text-secondary hover:text-slate-300 flex items-center space-x-1">
+<span>关系网</span>
+<span class="bg-surface-bright text-[10px] px-1.5 rounded-full">4</span>
+</button>
+</div>
+<!-- Tab Content (Core Setup) -->
+<div class="space-y-6 flex-1 overflow-y-auto pr-2">
+<!-- Summary Section -->
+<section>
+<div class="flex justify-between items-center mb-2">
+<h4 class="text-sm font-bold text-slate-200 flex items-center"><span class="material-symbols-outlined text-[16px] mr-2 text-slate-400">subject</span> 简介</h4>
+<button class="text-xs text-text-secondary hover:text-primary"><span class="material-symbols-outlined text-[14px]">edit</span></button>
+</div>
+<div class="bg-surface p-4 rounded-lg border border-surface-bright font-body-md text-sm text-on-surface-variant leading-relaxed">
+                                前独立调查员，在一次追踪仿生人叛逃事件中失去了记忆。性格孤僻但思维缜密，对某些特定的气味和声音有应激反应。目前在地下黑市经营一家古董书店作为掩护。<br/><br/>
+<span class="bg-accent/10 text-accent px-1 rounded">※ AI 补充：他潜意识中保留了某种高级加密语言的解读能力，这可能与他的真实身份有关。</span>
+</div>
+</section>
+<!-- Background Section -->
+<section>
+<div class="flex justify-between items-center mb-2">
+<h4 class="text-sm font-bold text-slate-200 flex items-center"><span class="material-symbols-outlined text-[16px] mr-2 text-slate-400">history</span> 背景故事</h4>
+<button class="text-xs text-text-secondary hover:text-primary"><span class="material-symbols-outlined text-[14px]">edit</span></button>
+</div>
+<div class="bg-surface p-4 rounded-lg border border-surface-bright font-novel-body text-[15px] text-slate-300 leading-loose">
+                                在旧城区的一场爆炸中醒来，身边只有一本烧焦了一半的笔记和一把没有序列号的手枪。他用两年的时间在下层区建立了“书店”这个据点，试图通过收集旧世界的信息来拼凑自己的过去。他对“雨夜”有强烈的创伤后遗症表现。
+                            </div>
+</section>
+<!-- Tags Section -->
+<section>
+<h4 class="text-sm font-bold text-slate-200 mb-3 flex items-center"><span class="material-symbols-outlined text-[16px] mr-2 text-slate-400">label</span> 剧本标签</h4>
+<div class="flex flex-wrap gap-2">
+<div class="px-3 py-1 bg-surface-container-high rounded-full text-xs text-slate-300 border border-outline-variant flex items-center space-x-1 cursor-pointer hover:border-primary">
+<span>执着</span>
+<span class="material-symbols-outlined text-[12px] text-text-secondary hover:text-error ml-1">close</span>
+</div>
+<div class="px-3 py-1 bg-surface-container-high rounded-full text-xs text-slate-300 border border-outline-variant flex items-center space-x-1 cursor-pointer hover:border-primary">
+<span>失忆者</span>
+<span class="material-symbols-outlined text-[12px] text-text-secondary hover:text-error ml-1">close</span>
+</div>
+<button class="px-3 py-1 bg-transparent border border-dashed border-outline-variant rounded-full text-xs text-text-secondary hover:text-primary hover:border-primary flex items-center">
+<span class="material-symbols-outlined text-[14px] mr-1">add</span> 添加标签
+                                </button>
+</div>
+</section>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+        // Simple script just to allow toggling the modal for visual testing if needed by developer, 
+        // normally omitted per rules but added as a non-intrusive utility if testing HTML directly.
+        // Rule: "DO NOT add any JavaScript or React code" -> I will rely purely on HTML/CSS structure as requested.
+        // The modal is currently hidden (`hidden` class on `#character-modal`).
+    </script>
+</body></html>

@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>个人设置 - 灵境 2.0</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&amp;family=Inter:wght@400;500&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "primary-container": "#947dff",
+                        "outline-variant": "#484555",
+                        "surface-container-low": "#1c1a24",
+                        "error-container": "#93000a",
+                        "on-surface": "#e6e0ee",
+                        "surface-container-high": "#2b2932",
+                        "primary": "#cabeff",
+                        "text-secondary": "#9B97A8",
+                        "inverse-primary": "#613de0",
+                        "on-secondary-fixed-variant": "#004f50",
+                        "on-error-container": "#ffdad6",
+                        "on-background": "#e6e0ee",
+                        "tertiary-fixed-dim": "#ffb77d",
+                        "tertiary-fixed": "#ffdcc3",
+                        "secondary-container": "#006262",
+                        "inverse-surface": "#e6e0ee",
+                        "error": "#F87171",
+                        "bg-surface": "#151820",
+                        "tertiary-container": "#d57a20",
+                        "secondary": "#87d3d3",
+                        "bg-elevated": "#1C2030",
+                        "surface-container-lowest": "#0f0d16",
+                        "surface-container-highest": "#36333e",
+                        "on-primary-fixed": "#1c0062",
+                        "background": "#14121b",
+                        "surface": "#14121b",
+                        "on-primary-fixed-variant": "#4918c8",
+                        "tertiary": "#ffb77d",
+                        "on-primary-container": "#2b0088",
+                        "on-tertiary-fixed-variant": "#6e3900",
+                        "outline": "#938ea1",
+                        "accent": "#F0A030",
+                        "secondary-fixed": "#a3f0ef",
+                        "info": "#60A5FA",
+                        "on-primary": "#32009a",
+                        "surface-tint": "#cabeff",
+                        "surface-dim": "#14121b",
+                        "warning": "#FBBF24",
+                        "on-secondary-fixed": "#002020",
+                        "bg-base": "#0D0F14",
+                        "editor-text": "#1A1A2E",
+                        "success": "#34D399",
+                        "surface-bright": "#3a3842",
+                        "on-surface-variant": "#c9c4d8",
+                        "on-secondary-container": "#8edada",
+                        "on-error": "#690005",
+                        "surface-variant": "#36333e",
+                        "editor-bg": "#FDFCFA",
+                        "secondary-fixed-dim": "#87d3d3",
+                        "on-secondary": "#003737",
+                        "on-tertiary": "#4d2600",
+                        "surface-container": "#201e28",
+                        "inverse-on-surface": "#312f39",
+                        "on-tertiary-fixed": "#2f1500",
+                        "primary-fixed-dim": "#cabeff",
+                        "text-primary": "#E8E6F0",
+                        "on-tertiary-container": "#432100",
+                        "primary-fixed": "#e6deff"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "16px",
+                        "4xl": "64px",
+                        "md": "12px",
+                        "xs": "4px",
+                        "3xl": "48px",
+                        "sm": "8px",
+                        "xl": "24px",
+                        "2xl": "32px"
+                    },
+                    "fontFamily": {
+                        "heading-md": ["Noto Serif SC"],
+                        "heading-xl": ["Noto Serif SC"],
+                        "body-lg": ["Inter"],
+                        "heading-lg": ["Noto Serif SC"],
+                        "body-md": ["Inter"],
+                        "novel-body": ["Noto Serif SC"],
+                        "mono": ["JetBrains Mono"],
+                        "label-sm": ["Inter"]
+                    },
+                    "fontSize": {
+                        "heading-md": ["18px", { "lineHeight": "1.4", "fontWeight": "600" }],
+                        "heading-xl": ["28px", { "lineHeight": "1.3", "letterSpacing": "0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "1.65", "fontWeight": "400" }],
+                        "heading-lg": ["22px", { "lineHeight": "1.35", "fontWeight": "700" }],
+                        "body-md": ["14px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "novel-body": ["17px", { "lineHeight": "1.9", "letterSpacing": "0.03em", "fontWeight": "400" }],
+                        "mono": ["13px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "label-sm": ["11px", { "lineHeight": "1.3", "letterSpacing": "0.06em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { background-color: theme('colors.bg-base'); color: theme('colors.text-primary'); }
+        /* Scrollbar styling for a cleaner look */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: theme('colors.surface-highest'); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: theme('colors.outline-variant'); }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden antialiased">
+<!-- SideNavBar (from JSON) -->
+<aside class="bg-slate-900 dark:bg-slate-950 text-violet-500 dark:text-violet-400 fixed left-0 top-0 h-screen w-[220px] border-r border-slate-800 dark:border-slate-800/50 flex flex-col h-full py-6 space-y-2 z-50 font-sans text-sm tracking-normal">
+<!-- Header -->
+<div class="px-6 pb-6 border-b border-slate-800 dark:border-slate-800/50 mb-4 flex items-center space-x-3">
+<div class="w-10 h-10 rounded-full bg-surface-container overflow-hidden shrink-0 border border-outline-variant/30">
+<img alt="User Avatar" class="w-full h-full object-cover" data-alt="Close-up portrait of a serene young woman with soft natural lighting against a dark atmospheric background, evoking a calm, focused mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAPNGPqr58yubCiJobQU83hEtyHPgYbPP9JvqaGRxZfMLyeqfnIJMIbS7c8AbqYWriy9a_Dz-lNlVHuBjk3D8kH8MAboOT_6j-tbXhTPTznGKlVPqxr7-yukJ1aBtwyBFN1I3IuP956YhcsQv2H9Z0jKNCXwkSlNFZpTliAuS6xQO39oJj3Eg-SKIRnXRFOJw32JraPo5f7Rk5eLnBp-ryXRXlihtFwOrT1zJrkUp-8F2szwzEQH14srqgeLLUGaMT9TU2qALSxCShw"/>
+</div>
+<div>
+<h2 class="text-lg font-serif font-black text-slate-100">书房助手</h2>
+<p class="text-xs text-slate-400">Ink-Night Study</p>
+</div>
+</div>
+<!-- Main Tabs -->
+<nav class="flex-1 space-y-1">
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">auto_stories</span>
+<span>我的作品</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">lightbulb_outline</span>
+<span>灵感库</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">groups</span>
+<span>角色档案</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">public</span>
+<span>世界设定</span>
+</a>
+</nav>
+<!-- CTA -->
+<div class="px-4 py-4">
+<button class="w-full bg-violet-600 hover:bg-violet-500 text-white rounded-lg py-2 text-sm font-medium transition-colors shadow-sm flex items-center justify-center space-x-2">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>开启新篇章</span>
+</button>
+</div>
+<!-- Footer Tabs -->
+<div class="mt-auto border-t border-slate-800 dark:border-slate-800/50 pt-4 space-y-1">
+<!-- Active Tab -->
+<a class="flex items-center space-x-3 bg-violet-500/10 text-violet-400 border-l-4 border-violet-500 py-3 px-4 transition-all duration-200 translate-x-1" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-medium">系统设置</span>
+</a>
+<a class="flex items-center space-x-3 text-slate-400 py-3 px-4 hover:text-slate-200 hover:bg-slate-800 dark:hover:bg-slate-800 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">menu_book</span>
+<span>使用指南</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Wrapper -->
+<div class="flex-1 flex flex-col ml-[220px] relative">
+<!-- TopAppBar (from JSON) -->
+<header class="bg-slate-900/90 backdrop-blur-md dark:bg-slate-950/90 text-violet-500 dark:text-violet-400 docked full-width top-0 z-40 border-b border-slate-800 dark:border-slate-800/50 flex justify-between items-center w-full px-6 py-3 font-sans text-sm font-medium tracking-wide sticky">
+<div class="flex items-center space-x-4">
+<h1 class="text-xl font-serif font-bold text-slate-100 tracking-tight">灵境 2.0</h1>
+</div>
+<div class="flex items-center space-x-4">
+<!-- Trailing Icons -->
+<button class="text-slate-400 hover:text-slate-200 transition-colors hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg p-2 flex items-center justify-center">
+<span class="material-symbols-outlined">auto_awesome</span>
+</button>
+<button class="text-slate-400 hover:text-slate-200 transition-colors hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg p-2 flex items-center justify-center">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<button class="text-slate-400 hover:text-slate-200 transition-colors hover:bg-slate-800/50 dark:hover:bg-slate-800/50 rounded-lg p-2 flex items-center justify-center">
+<span class="material-symbols-outlined">account_circle</span>
+</button>
+</div>
+</header>
+<!-- Scrollable Canvas -->
+<main class="flex-1 overflow-y-auto">
+<div class="max-w-[680px] mx-auto py-3xl px-xl flex flex-col gap-xl">
+<!-- Page Header -->
+<div class="mb-lg">
+<h1 class="font-heading-xl text-heading-xl text-text-primary mb-xs">个人设置</h1>
+<p class="font-body-md text-body-md text-text-secondary">管理您的账户安全、API 密钥及编辑器偏好，打造专属的墨夜书房体验。</p>
+</div>
+<!-- Card 1: Account Info -->
+<section class="bg-surface border border-surface-highest rounded-xl p-xl shadow-sm">
+<h2 class="font-heading-md text-heading-md text-text-primary border-b border-surface-highest pb-md mb-lg">账户信息</h2>
+<div class="flex items-center justify-between">
+<div class="flex items-center space-x-xl">
+<div class="w-16 h-16 rounded-full bg-elevated border-2 border-outline-variant overflow-hidden">
+<img alt="Profile Picture" class="w-full h-full object-cover" data-alt="Close-up portrait of a serene young woman with soft natural lighting against a dark atmospheric background, evoking a calm, focused mood." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBFCAC2HebyJhzo5pJk18WCrtkO3WdISRzeuPkP70ruMHO3_IyTk7EiL34EI0fUw7f1CyyzxiFaHe8uP0xvO07DXmC8poobmrfj6Ay7VHSPu8eiBu_0LMJjlpIlNeE1N2vs-qTFYmyYSKBVpUUSAUjRR13iw-Gi2-HFMEZCRT-vKIK71U_xzoVmSQRnuwXX3PZzu4nq9R6GRhpz7lBpqksC7X78-jAZNIR9vxjjcvI-CNAAQ4KhlLzvIQ0Atq8psPlpiFHlwk5EdShB"/>
+</div>
+<div>
+<div class="font-body-lg text-body-lg text-text-primary mb-1">Ink Weaver</div>
+<div class="font-body-md text-body-md text-text-secondary">weaver@inknight.app</div>
+</div>
+</div>
+<button class="px-lg py-sm border border-outline-variant text-text-primary rounded-lg font-label-sm text-label-sm hover:bg-surface-highest transition-colors flex items-center space-x-2">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+<span>编辑配置</span>
+</button>
+</div>
+</section>
+<!-- Card 2: Password Change -->
+<section class="bg-surface border border-surface-highest rounded-xl p-xl shadow-sm">
+<h2 class="font-heading-md text-heading-md text-text-primary border-b border-surface-highest pb-md mb-lg">修改密码</h2>
+<form class="space-y-lg">
+<div>
+<label class="font-label-sm text-label-sm text-text-secondary mb-xs block">当前密码</label>
+<input class="w-full bg-elevated border border-outline-variant rounded-lg px-lg py-md font-body-md text-body-md text-text-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors placeholder:text-outline" placeholder="输入当前密码" type="password"/>
+</div>
+<div class="grid grid-cols-2 gap-lg">
+<div>
+<label class="font-label-sm text-label-sm text-text-secondary mb-xs block">新密码</label>
+<input class="w-full bg-elevated border border-outline-variant rounded-lg px-lg py-md font-body-md text-body-md text-text-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors placeholder:text-outline" placeholder="至少 8 位字符" type="password"/>
+</div>
+<div>
+<label class="font-label-sm text-label-sm text-text-secondary mb-xs block">确认新密码</label>
+<input class="w-full bg-elevated border border-outline-variant rounded-lg px-lg py-md font-body-md text-body-md text-text-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors placeholder:text-outline" placeholder="再次输入新密码" type="password"/>
+</div>
+</div>
+<div class="flex justify-end pt-sm">
+<button class="bg-inverse-primary text-on-primary rounded-lg px-xl py-md font-label-sm text-label-sm hover:bg-primary hover:text-on-primary-container transition-all shadow-sm" type="button">更新密码</button>
+</div>
+</form>
+</section>
+<!-- Card 3: API Key Config -->
+<section class="bg-surface border border-surface-highest rounded-xl p-xl shadow-sm relative overflow-hidden">
+<!-- Subtle AI highlight gradient to signify AI section -->
+<div class="absolute top-0 right-0 w-32 h-32 bg-accent/5 rounded-bl-full pointer-events-none blur-xl"></div>
+<div class="flex items-center space-x-2 mb-lg border-b border-surface-highest pb-md relative z-10">
+<span class="material-symbols-outlined text-accent" style="font-variation-settings: 'FILL' 1;">api</span>
+<h2 class="font-heading-md text-heading-md text-text-primary">API 设置</h2>
+</div>
+<form class="space-y-lg relative z-10">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-lg">
+<div>
+<label class="font-label-sm text-label-sm text-text-secondary mb-xs block">大模型供应商</label>
+<div class="relative">
+<select class="w-full bg-elevated border border-outline-variant rounded-lg px-lg py-md font-body-md text-body-md text-text-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors appearance-none pr-xl">
+<option selected="" value="deepseek">DeepSeek</option>
+<option value="openai">OpenAI</option>
+<option value="anthropic">Anthropic</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant pointer-events-none">expand_more</span>
+</div>
+</div>
+<div>
+<label class="font-label-sm text-label-sm text-text-secondary mb-xs block">模型名</label>
+<div class="flex items-center gap-sm">
+<div class="relative flex-1">
+<select class="w-full bg-elevated border border-outline-variant rounded-lg px-lg py-md font-body-md text-body-md text-text-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors appearance-none pr-xl">
+<option selected="" value="">请先从 API 拉取模型列表</option>
+</select>
+<span class="material-symbols-outlined absolute right-3 top-1/2 -translate-y-1/2 text-outline-variant pointer-events-none">expand_more</span>
+</div>
+<button class="shrink-0 rounded-lg border border-outline-variant bg-surface-container-lowest px-lg py-md font-label-sm text-label-sm text-text-primary hover:border-primary hover:text-primary transition-colors" type="button">拉取模型</button>
+</div>
+<p class="font-body-md text-[12px] text-text-secondary mt-2">模型名不再预制，保存前请根据当前 API Base 和 API Key 从上游接口拉取模型列表。</p>
+</div>
+</div>
+<div>
+<label class="font-label-sm text-label-sm text-text-secondary mb-xs flex items-center justify-between">
+<span>API 密钥 (API Key)</span>
+<a class="text-primary hover:underline font-label-sm" href="#">获取密钥</a>
+</label>
+<div class="relative flex items-center">
+<span class="material-symbols-outlined absolute left-3 text-outline-variant text-[18px]">key</span>
+<input class="w-full bg-elevated border border-outline-variant rounded-lg pl-10 pr-xl py-md font-mono text-mono text-text-primary focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-colors" placeholder="sk-..." type="password" value="sk-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"/>
+<button class="absolute right-3 text-outline-variant hover:text-text-primary transition-colors focus:outline-none" type="button">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+</div>
+<p class="font-body-md text-[12px] text-text-secondary mt-2">密钥安全存储于本地，仅在需要调用模型时用于请求验证。</p>
+</div>
+<div class="flex justify-end pt-sm border-t border-surface-highest/50 mt-sm pt-md">
+<button class="bg-inverse-primary text-on-primary rounded-lg px-xl py-md font-label-sm text-label-sm hover:bg-primary hover:text-on-primary-container transition-all shadow-sm flex items-center space-x-2" type="button">
+<span class="material-symbols-outlined text-[16px]">save</span>
+<span>保存配置</span>
+</button>
+</div>
+</form>
+</section>
+<!-- Card 4: Preference Settings -->
+<section class="bg-surface border border-surface-highest rounded-xl p-xl shadow-sm mb-4xl">
+<h2 class="font-heading-md text-heading-md text-text-primary border-b border-surface-highest pb-md mb-lg">偏好设置</h2>
+<div class="space-y-xl">
+<!-- Font Size -->
+<div class="flex items-center justify-between">
+<div>
+<h3 class="font-body-lg text-body-lg text-text-primary">编辑器字号</h3>
+<p class="font-body-md text-[13px] text-text-secondary mt-1">调整正文排版，当前设为 17px</p>
+</div>
+<div class="flex items-center space-x-2 bg-elevated border border-outline-variant rounded-lg p-1">
+<button class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-highest text-text-secondary hover:text-text-primary transition-colors font-serif text-sm">A-</button>
+<span class="font-mono text-mono text-text-primary px-2">17</span>
+<button class="w-8 h-8 flex items-center justify-center rounded-md hover:bg-surface-highest text-text-secondary hover:text-text-primary transition-colors font-serif text-lg">A+</button>
+</div>
+</div>
+<!-- Line Height -->
+<div class="flex items-center justify-between border-t border-surface-highest/50 pt-lg">
+<div>
+<h3 class="font-body-lg text-body-lg text-text-primary">行间距</h3>
+<p class="font-body-md text-[13px] text-text-secondary mt-1">控制文本呼吸感，当前设为 1.9</p>
+</div>
+<div class="flex items-center space-x-1">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-text-secondary hover:text-text-primary hover:bg-surface-highest font-label-sm transition-colors">紧凑</button>
+<button class="px-3 py-1.5 rounded-lg bg-surface-highest border border-primary text-primary font-label-sm transition-colors shadow-[0_0_8px_rgba(202,190,255,0.1)]">适中</button>
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant text-text-secondary hover:text-text-primary hover:bg-surface-highest font-label-sm transition-colors">宽松</button>
+</div>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+</body></html>
