@@ -13,7 +13,27 @@ import { rateLimitService } from './services/rate-limit-service.js'
 import { closeRedis } from './services/redis-service.js'
 import { AppError } from './utils/errors.js'
 
-export async function createApp() {
+const AUTH_RATE_LIMIT = 5
+const AUTH_WINDOW_MS = 60_000
+
+/** Hard-coded 5 req/min rate limit for auth login/register, backed by Redis. */
+async function checkAuthRate(ip: string) {
+  const result = await rateLimitService.check(`auth:${ip}`)
+  // Override: auth always enforced at 5/min regardless of global config
+  if (result.remaining === Number.POSITIVE_INFINITY || result.limit > AUTH_RATE_LIMIT) {
+    const count = result.limit - result.remaining
+    const remaining = Math.max(0, AUTH_RATE_LIMIT - count)
+    return {
+      allowed: remaining > 0,
+      limit: AUTH_RATE_LIMIT,
+      remaining,
+      resetAt: result.resetAt,
+    }
+  }
+  return result
+}
+
+export async function buildApp() {
   const app = Fastify({
     logger: true,
   })
@@ -30,11 +50,10 @@ export async function createApp() {
   }
 
   app.addHook('onRequest', async (request, reply) => {
-    // Skip rate limiting for health checks, auth routes, and static assets
+    // Skip rate limiting for health checks and static assets
     if (
       !request.url.startsWith('/api/') ||
-      request.url === '/health' ||
-      request.url.startsWith('/api/auth/')
+      request.url === '/health'
     ) {
       return
     }
@@ -50,7 +69,12 @@ export async function createApp() {
       }
     }
 
-    const rate = await rateLimitService.check(`${request.method}:${identity}`)
+    // Stricter limit for auth login/register (5 req/min per IP)
+    const isAuthStrict = request.url === '/api/auth/login' || request.url === '/api/auth/register'
+    const rate = isAuthStrict
+      ? checkAuthRate(request.ip)
+      : await rateLimitService.check(`${request.method}:${identity}`)
+
     reply.header('X-RateLimit-Limit', String(rate.limit))
     reply.header('X-RateLimit-Remaining', Number.isFinite(rate.remaining) ? String(rate.remaining) : 'unlimited')
     reply.header('X-RateLimit-Reset', rate.resetAt.toISOString())

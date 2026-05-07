@@ -46,18 +46,29 @@ async function syncCharacterTemplateForNovel(
   template: CharacterTemplateField[],
 ) {
   const rows = await trx<CharacterRow>('novel_characters').where({ novel_id: novelId }).select('*')
+  if (rows.length === 0) return
 
-    for (const row of rows) {
-      const nextExtraProfile = sanitizeCharacterExtraProfile(row.extra_profile, template)
-      const nextFieldLocks = sanitizeCharacterFieldLocks(row.field_locks, template)
-      await trx<CharacterRow>('novel_characters')
-        .where({ id: row.id })
-        .update({
-          extra_profile: JSON.stringify(nextExtraProfile) as unknown as CharacterRow['extra_profile'],
-          field_locks: JSON.stringify(nextFieldLocks) as unknown as CharacterRow['field_locks'],
-          updated_at: trx.fn.now(),
-        })
+  // Build batch UPDATE with CASE expressions — single DB round-trip for all rows
+  const extraProfileCases: string[] = []
+  const fieldLocksCases: string[] = []
+  const ids: string[] = []
+
+  for (const row of rows) {
+    const nextExtraProfile = sanitizeCharacterExtraProfile(row.extra_profile, template)
+    const nextFieldLocks = sanitizeCharacterFieldLocks(row.field_locks, template)
+    ids.push(row.id)
+    extraProfileCases.push(`WHEN '${row.id}' THEN '${JSON.stringify(nextExtraProfile).replace(/'/g, "''")}'`)
+    fieldLocksCases.push(`WHEN '${row.id}' THEN '${JSON.stringify(nextFieldLocks).replace(/'/g, "''")}'`)
   }
+
+  const idList = ids.map((id) => `'${id}'`).join(', ')
+  await trx.raw(`
+    UPDATE novel_characters SET
+      extra_profile = CASE id ${extraProfileCases.join(' ')} END,
+      field_locks = CASE id ${fieldLocksCases.join(' ')} END,
+      updated_at = NOW()
+    WHERE id IN (${idList})
+  `)
 }
 
 export const novelService = {

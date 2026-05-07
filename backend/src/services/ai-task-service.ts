@@ -1,12 +1,14 @@
 import { randomUUID } from 'node:crypto'
 
 import type { BackgroundAiJobDto, BackgroundAiProgressEntryDto, ExtractionJobStatus, ExtractionTriggerType } from '../types/domain.js'
+import { getRedis } from './redis-service.js'
 
 interface TaskState extends BackgroundAiJobDto {
   userId: string
 }
 
 const TASK_TTL_MS = 10 * 60 * 1000
+const REDIS_KEY_PREFIX = 'task:'
 const MAX_TASKS = 200
 const PREVIEW_LIMIT = 6_000
 const taskMap = new Map<string, TaskState>()
@@ -31,6 +33,28 @@ function cleanupExpiredTasks() {
     if (!Number.isFinite(updatedAt) || now - updatedAt > TASK_TTL_MS) {
       taskMap.delete(taskId)
     }
+  }
+}
+
+async function syncTaskToRedis(taskId: string, task: TaskState) {
+  const redis = await getRedis()
+  if (!redis) return
+  try {
+    await redis.set(`${REDIS_KEY_PREFIX}${taskId}`, JSON.stringify(task), 'EX', 600)
+  } catch {
+    // Redis is optional — persistence failures are non-fatal
+  }
+}
+
+async function loadTaskFromRedis(taskId: string): Promise<TaskState | null> {
+  const redis = await getRedis()
+  if (!redis) return null
+  try {
+    const raw = await redis.get(`${REDIS_KEY_PREFIX}${taskId}`)
+    if (!raw) return null
+    return JSON.parse(raw) as TaskState
+  } catch {
+    return null
   }
 }
 
@@ -61,6 +85,7 @@ function touchTask(taskId: string, patch: Partial<TaskState>) {
   }
 
   taskMap.set(taskId, next)
+  syncTaskToRedis(taskId, next)
   return next
 }
 
@@ -112,6 +137,7 @@ export const aiTaskService = {
       createdAt,
       updatedAt: createdAt,
     })
+    syncTaskToRedis(input.id, taskMap.get(input.id)!)
   },
 
   setExtractionStage(taskId: string, input: {
@@ -143,6 +169,7 @@ export const aiTaskService = {
       ...task,
       updatedAt: nowIso(),
     })
+    syncTaskToRedis(taskId, taskMap.get(taskId)!)
   },
 
   appendExtractionPreview(taskId: string, text: string) {
@@ -182,6 +209,7 @@ export const aiTaskService = {
       progressEntries: nextEntries,
       updatedAt: nowIso(),
     })
+    syncTaskToRedis(taskId, taskMap.get(taskId)!)
   },
 
   completeExtractionTask(taskId: string, detailText: string) {
@@ -208,6 +236,7 @@ export const aiTaskService = {
       ...task,
       updatedAt: nowIso(),
     })
+    syncTaskToRedis(taskId, taskMap.get(taskId)!)
   },
 
   failExtractionTask(taskId: string, message: string) {
@@ -235,6 +264,7 @@ export const aiTaskService = {
       ...task,
       updatedAt: nowIso(),
     })
+    syncTaskToRedis(taskId, taskMap.get(taskId)!)
   },
 
   listActiveTasksForUser(userId: string) {
@@ -248,12 +278,18 @@ export const aiTaskService = {
 
   getTask(taskId: string) {
     cleanupExpiredTasks()
-    const task = taskMap.get(taskId)
-    if (!task) {
-      return null
+    let task = taskMap.get(taskId)
+    if (task) {
+      const { userId: _userId, ...rest } = task
+      return rest
     }
 
-    const { userId: _userId, ...rest } = task
-    return rest
+    // Try Redis fallback — tasks survive PM2 restarts
+    return loadTaskFromRedis(taskId).then((redisTask) => {
+      if (!redisTask) return null
+      taskMap.set(taskId, redisTask)
+      const { userId: _userId, ...rest } = redisTask
+      return rest
+    })
   },
 }

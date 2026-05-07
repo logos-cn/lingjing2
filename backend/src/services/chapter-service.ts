@@ -120,7 +120,8 @@ export const chapterService = {
 
   async reorder(userId: string, novelId: string, orderedIds: string[]) {
     await assertNovelOwner(userId, novelId)
-    await getDb().transaction(async (trx) => {
+    const trx = await getDb().transaction()
+    try {
       // Phase 1: shift to negative to avoid UNIQUE constraint collisions
       for (const [index, chapterId] of orderedIds.entries()) {
         await trx('chapters')
@@ -139,7 +140,15 @@ export const chapterService = {
             updated_at: trx.fn.now(),
           })
       }
-    })
+      await trx.commit()
+    } catch (error) {
+      await trx.rollback().catch(() => {})
+      throw new AppError(
+        `章节重排失败: ${error instanceof Error ? error.message : '未知错误'}。数据已回滚，章节顺序未变更。`,
+        500,
+        'CHAPTER_REORDER_FAILED',
+      )
+    }
 
     const chapters = await listChaptersByNovel(novelId)
     return chapters.map(toChapterDto)

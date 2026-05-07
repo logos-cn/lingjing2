@@ -1,6 +1,6 @@
 # 灵境 2.0 开发文档
 
-版本：2026-05-06
+版本：2026-05-07
 状态：活跃开发中
 说明：本文档以当前代码库为准，供开发会话即刻上手。
 - **生产环境**：`112.124.59.54:/home/devuser/Lingjing2.0`（阿里云 ECS, Ubuntu 24.04）
@@ -10,6 +10,7 @@
 
 | 时间 | 变更 |
 |------|------|
+| 2026-05-07 09:15 | **安全与性能审查修复 (15项)**：🔴P0 — ai-provider 消除 ~160 行重复上下文构建 / usage 锁收拢到 try/finally / rate-limit 迁移 Redis / chapter reorder 显式 rollback。🟡P1 — extraction 提取 executeExtractionPipeline / system-config 5s TTL 缓存 / platform-key 原子 SQL 递增 / ai-task taskMap 持久化 Redis / chapter-model word_count 改用 countChineseWords / novel 批量 CASE UPDATE。🟢P2 — auth 路由严格 5/min 限流 / nginx SSE keepalive / export 统一 htmlToPlainText / 消除 as any / housekeeping 清理快照+旧消息 |
 | 2026-05-07 07:30 | **P1 收官**：ECharts 替换 CSS 柱状图（仪表盘+用量报表）/ 编辑器增加表格支持+深层嵌套列表 Markdown / E2E 测试扩展至 8 个（4 文件）/ 新增 useECharts composable + EChart 组件 |
 | 2026-05-06 22:30 | **代码审查优化**：速率限制增加内存上限+窗口抖动 / SSE 增加心跳保活+错误处理 / AI Task Map 200 条上限 / 认证路由跳过速率限制 / Redis 错误日志改进 |
 | 2026-05-06 20:10 | 项目从服务器同步到本地，搭建开发环境（PG16 + Redis7），72 后端测试 + 9 前端测试通过 |

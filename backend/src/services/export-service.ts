@@ -14,21 +14,7 @@ import {
 import { listChaptersByNovel } from '../models/chapter-model.js'
 import { findNovelById } from '../models/novel-model.js'
 import { AppError } from '../utils/errors.js'
-
-/**
- * Strip HTML tags and decode entities for clean DOCX text.
- */
-function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .trim()
-}
+import { htmlToPlainText } from '../utils/text.js'
 
 /**
  * Split stripped text into paragraphs (split on double newlines).
@@ -124,7 +110,7 @@ export const exportService = {
       )
 
       // Chapter content
-      const stripped = stripHtml(ch.content || '')
+      const stripped = htmlToPlainText(ch.content || '')
       children.push(...textToParagraphs(stripped))
 
       // Word count

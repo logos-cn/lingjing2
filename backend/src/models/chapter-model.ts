@@ -1,5 +1,6 @@
 import { getDb } from '../database/knex.js'
 import type { ChapterMessageRow, ChapterRow, SnapshotRow } from '../types/domain.js'
+import { countChineseWords, htmlToPlainText } from '../utils/text.js'
 
 export async function listChaptersByNovel(novelId: string) {
   return getDb()<ChapterRow>('chapters').where({ novel_id: novelId }).orderBy('order_index', 'asc')
@@ -25,7 +26,7 @@ export async function createChapter(input: {
       ...input,
       content: input.content ?? '',
       plot_directive: input.plot_directive ?? '',
-      word_count: input.content ? input.content.length : 0,
+      word_count: input.content ? countChineseWords(htmlToPlainText(input.content)) : 0,
       status: 'outline',
     })
     .returning('*')

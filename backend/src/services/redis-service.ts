@@ -12,6 +12,8 @@ const RedisCtor = ((RedisPackage as unknown as { default?: unknown }).default ??
   set: (key: string, value: string, mode: 'EX', ttlSeconds: number) => Promise<unknown>
   get: (key: string) => Promise<string | null>
   del: (key: string) => Promise<unknown>
+  incr: (key: string) => Promise<number>
+  pexpire: (key: string, milliseconds: number) => Promise<unknown>
 }
 
 let redis: InstanceType<typeof RedisCtor> | null = null

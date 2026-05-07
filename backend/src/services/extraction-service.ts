@@ -932,6 +932,145 @@ function registerExtractionTask(input: {
   })
 }
 
+async function executeExtractionPipeline(input: {
+  novel: { id: string; user_id: string }
+  credential: Awaited<ReturnType<typeof platformKeyService.resolveCredential>>
+  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>
+  maxOutputTokens: number
+  maxOutputTokensCeiling: number
+  sourceChapter: string | null
+  triggerType: 'auto_save' | 'manual' | 'generation_accept'
+  entityType: ExtractionEntityType | undefined
+  mockContent: string
+  jobId: string
+  chapterId: string
+  callingModelDetail: string
+  organizingDetail: string
+}) {
+  const {
+    allWorldEntries,
+    allCharacters,
+    allEvents,
+    pendingChanges,
+  } = await collectExtractionLibraryState(input.novel.id)
+
+  const extractionStartedAt = performance.now()
+  let extraction: ExtractionPayload
+  let usage = {
+    inputTokens: 0,
+    outputTokens: 0,
+    totalTokens: 0,
+    durationMs: 0,
+    model: input.credential.source === 'mock' ? 'mock-extraction' : input.credential.model,
+    apiKeySource: input.credential.source,
+    platformKeyId: input.credential.platformKeyId,
+  }
+
+  let extractionQuota: Awaited<ReturnType<typeof usageService.assertWithinDailyLimit>> | undefined
+
+  try {
+    if (input.credential.source === 'mock') {
+      extraction = input.entityType
+        ? limitExtractionToEntityType(buildMockExtraction(input.mockContent), input.entityType)
+        : buildMockExtraction(input.mockContent)
+      aiTaskService.setExtractionStage(input.jobId, {
+        stageLabel: '模拟结果',
+        detailText: '当前环境没有启用真实模型，本次只生成了占位抽取结果。',
+      })
+      aiTaskService.appendExtractionPreview(input.jobId, summarizeExtractionPreview(extraction) || '当前没有可展示的抽取内容。')
+    } else {
+      const estimatedInputTokens = input.messages.reduce((sum, message) => sum + estimateTokens(message.content), 0)
+      extractionQuota = await usageService.assertWithinDailyLimit({
+        userId: input.novel.user_id,
+        actionType: 'extraction',
+        estimatedInputTokens,
+        requestedMaxTokens: input.maxOutputTokensCeiling,
+      })
+      aiTaskService.setExtractionStage(input.jobId, {
+        stageLabel: '调用模型中',
+        detailText: input.callingModelDetail,
+      })
+      const result = await requestExtractionFromModel({
+        apiBase: input.credential.apiBase,
+        apiKey: input.credential.apiKey,
+        model: input.credential.model,
+        messages: input.messages,
+        maxTokens: Math.min(input.maxOutputTokens, extractionQuota.allowedOutputTokens),
+        maxTokensCeiling: extractionQuota.allowedOutputTokens,
+        onText(text) {
+          aiTaskService.appendExtractionPreview(input.jobId, text)
+        },
+        onRetry(detailText) {
+          aiTaskService.setExtractionStage(input.jobId, {
+            stageLabel: '继续整理中',
+            detailText,
+          })
+        },
+      })
+      extraction = input.entityType
+        ? limitExtractionToEntityType(result.extraction, input.entityType)
+        : result.extraction
+      if (!aiTaskService.getTask(input.jobId)?.previewText.trim()) {
+        aiTaskService.appendExtractionPreview(input.jobId, result.rawText)
+      }
+      usage = {
+        ...usage,
+        inputTokens: result.usage.inputTokens,
+        outputTokens: result.usage.outputTokens,
+        totalTokens: result.usage.totalTokens,
+      }
+    }
+  } catch (error) {
+    if (input.credential.platformKeyId && shouldMarkExtractionCredentialAsError(error)) {
+      await platformKeyService.markError(
+        input.credential.platformKeyId,
+        error instanceof Error ? error.message : '抽取模型调用失败',
+      )
+    }
+    throw error
+  }
+
+  usage.durationMs = Math.round(performance.now() - extractionStartedAt)
+  aiTaskService.setExtractionStage(input.jobId, {
+    stageLabel: '整理结果中',
+    detailText: input.organizingDetail,
+  })
+
+  const { changesCreated, changesSkipped, changesAccepted } = await persistExtractionPayloadChanges({
+    novelId: input.novel.id,
+    sourceChapter: input.sourceChapter,
+    jobId: input.jobId,
+    triggerType: input.triggerType,
+    extraction,
+    allWorldEntries,
+    allCharacters,
+    allEvents,
+    pendingChanges,
+  })
+
+  if (usage.totalTokens > 0) {
+    await platformKeyService.markUsage(input.credential.platformKeyId, usage.totalTokens)
+    await usageService.log({
+      userId: input.novel.user_id,
+      novelId: input.novel.id,
+      chapterId: input.chapterId,
+      actionType: 'extraction',
+      model: usage.model,
+      inputTokens: usage.inputTokens,
+      outputTokens: usage.outputTokens,
+      totalTokens: usage.totalTokens,
+      apiKeySource: usage.apiKeySource,
+      platformKeyId: usage.platformKeyId,
+      durationMs: usage.durationMs,
+    })
+  }
+  if (extractionQuota) {
+    await usageService.releaseQuotaLock(extractionQuota._lockKey)
+  }
+
+  return { extraction, usage, changesCreated, changesSkipped, changesAccepted }
+}
+
 async function processExtractionJob(jobId: string) {
   const job = await findExtractionJobById(jobId)
   if (!job) {
@@ -982,136 +1121,41 @@ async function processExtractionJob(jobId: string) {
       confirmedWorldEntries,
       confirmedCharacters,
       confirmedEvents,
-      allWorldEntries,
-      allCharacters,
-      allEvents,
-      pendingChanges,
       extractedMemory,
     } = await collectExtractionLibraryState(novel.id)
 
     const credential = await platformKeyService.resolveCredential(novel.user_id)
-    const extractionStartedAt = performance.now()
-    let extraction: ExtractionPayload
-    let usage = {
-      inputTokens: 0,
-      outputTokens: 0,
-      totalTokens: 0,
-      durationMs: 0,
-      model: credential.source === 'mock' ? 'mock-extraction' : credential.model,
-      apiKeySource: credential.source,
-      platformKeyId: credential.platformKeyId,
-    }
 
-    let extractionQuota: Awaited<ReturnType<typeof usageService.assertWithinDailyLimit>> | undefined
-
-    try {
-      if (credential.source === 'mock') {
-        extraction = buildMockExtraction(chapterContent)
-        aiTaskService.setExtractionStage(job.id, {
-          stageLabel: '模拟结果',
-          detailText: '当前环境没有启用真实模型，本次只生成了占位抽取结果。',
-        })
-        aiTaskService.appendExtractionPreview(job.id, summarizeExtractionPreview(extraction) || '当前没有可展示的抽取内容。')
-      } else {
-        const messages = buildExtractionMessages({
-          novelTitle: novel.title,
-          novelDescription: novel.description,
-          chapterTitle: chapter.title,
-          plotDirective: chapter.plot_directive,
-          chapterContent,
-          characters: confirmedCharacters,
-          worldEntries: confirmedWorldEntries,
-          events: confirmedEvents,
-          extractedCharacters: extractedMemory.characters,
-          extractedWorldEntries: extractedMemory.worldEntries,
-          extractedEvents: extractedMemory.events,
-        })
-        const estimatedInputTokens = messages.reduce((sum, message) => sum + estimateTokens(message.content), 0)
-        extractionQuota = await usageService.assertWithinDailyLimit({
-          userId: novel.user_id,
-          actionType: 'extraction',
-          estimatedInputTokens,
-          requestedMaxTokens: SINGLE_CHAPTER_MAX_OUTPUT_TOKENS,
-        })
-        aiTaskService.setExtractionStage(job.id, {
-          stageLabel: '调用模型中',
-          detailText: 'AI 正在返回抽取内容，稍后会继续整理成角色卡、世界书和事件库。',
-        })
-        const result = await requestExtractionFromModel({
-          apiBase: credential.apiBase,
-          apiKey: credential.apiKey,
-          model: credential.model,
-          messages,
-          maxTokens: Math.min(SINGLE_CHAPTER_INITIAL_OUTPUT_TOKENS, extractionQuota.allowedOutputTokens),
-          maxTokensCeiling: extractionQuota.allowedOutputTokens,
-          onText(text) {
-            aiTaskService.appendExtractionPreview(job.id, text)
-          },
-          onRetry(detailText) {
-            aiTaskService.setExtractionStage(job.id, {
-              stageLabel: '继续整理中',
-              detailText,
-            })
-          },
-        })
-        extraction = result.extraction
-        if (!aiTaskService.getTask(job.id)?.previewText.trim()) {
-          aiTaskService.appendExtractionPreview(job.id, result.rawText)
-        }
-        usage = {
-          ...usage,
-          inputTokens: result.usage.inputTokens,
-          outputTokens: result.usage.outputTokens,
-          totalTokens: result.usage.totalTokens,
-        }
-      }
-    } catch (error) {
-      if (credential.platformKeyId && shouldMarkExtractionCredentialAsError(error)) {
-        await platformKeyService.markError(
-          credential.platformKeyId,
-          error instanceof Error ? error.message : '抽取模型调用失败',
-        )
-      }
-      throw error
-    }
-
-    usage.durationMs = Math.round(performance.now() - extractionStartedAt)
-    aiTaskService.setExtractionStage(job.id, {
-      stageLabel: '整理结果中',
-      detailText: '正在去重、匹配旧资料，并生成待审核的抽取条目。',
+    const messages = buildExtractionMessages({
+      novelTitle: novel.title,
+      novelDescription: novel.description,
+      chapterTitle: chapter.title,
+      plotDirective: chapter.plot_directive,
+      chapterContent,
+      characters: confirmedCharacters,
+      worldEntries: confirmedWorldEntries,
+      events: confirmedEvents,
+      extractedCharacters: extractedMemory.characters,
+      extractedWorldEntries: extractedMemory.worldEntries,
+      extractedEvents: extractedMemory.events,
     })
 
-    const { changesCreated, changesSkipped, changesAccepted } = await persistExtractionPayloadChanges({
-      novelId: novel.id,
-      sourceChapter: chapter.id,
-      jobId: job.id,
-      triggerType: job.trigger_type,
-      extraction,
-      allWorldEntries,
-      allCharacters,
-      allEvents,
-      pendingChanges,
-    })
-
-    if (usage.totalTokens > 0) {
-      await platformKeyService.markUsage(credential.platformKeyId, usage.totalTokens)
-      await usageService.log({
-        userId: novel.user_id,
-        novelId: novel.id,
+    const { extraction, usage, changesCreated, changesSkipped, changesAccepted } =
+      await executeExtractionPipeline({
+        novel: { id: novel.id, user_id: novel.user_id },
+        credential,
+        messages,
+        maxOutputTokens: SINGLE_CHAPTER_INITIAL_OUTPUT_TOKENS,
+        maxOutputTokensCeiling: SINGLE_CHAPTER_MAX_OUTPUT_TOKENS,
+        sourceChapter: chapter.id,
+        triggerType: job.trigger_type,
+        entityType: undefined,
+        mockContent: chapterContent,
+        jobId: job.id,
         chapterId: chapter.id,
-        actionType: 'extraction',
-        model: usage.model,
-        inputTokens: usage.inputTokens,
-        outputTokens: usage.outputTokens,
-        totalTokens: usage.totalTokens,
-        apiKeySource: usage.apiKeySource,
-        platformKeyId: usage.platformKeyId,
-        durationMs: usage.durationMs,
+        callingModelDetail: 'AI 正在返回抽取内容，稍后会继续整理成角色卡、世界书和事件库。',
+        organizingDetail: '正在去重、匹配旧资料，并生成待审核的抽取条目。',
       })
-    }
-    if (extractionQuota) {
-      await usageService.releaseQuotaLock(extractionQuota._lockKey)
-    }
 
     await updateExtractionJob(job.id, {
       status: 'completed',
@@ -1278,137 +1322,48 @@ export const extractionService = {
         confirmedWorldEntries,
         confirmedCharacters,
         confirmedEvents,
-        allWorldEntries,
-        allCharacters,
-        allEvents,
-        pendingChanges,
         extractedMemory,
       } = await collectExtractionLibraryState(novel.id)
       const credential = await platformKeyService.resolveCredential(novel.user_id)
-      const extractionStartedAt = performance.now()
-      let extraction: ExtractionPayload
-      let usage = {
-        inputTokens: 0,
-        outputTokens: 0,
-        totalTokens: 0,
-        durationMs: 0,
-        model: credential.source === 'mock' ? 'mock-extraction' : credential.model,
-        apiKeySource: credential.source,
-        platformKeyId: credential.platformKeyId,
-      }
 
-      let extractionQuota: Awaited<ReturnType<typeof usageService.assertWithinDailyLimit>> | undefined
+      const messages = buildExtractionMessages({
+        novelTitle: novel.title,
+        novelDescription: novel.description,
+        chapterTitle: '整本增量整理',
+        plotDirective: '请只根据新增或已修改章节，并结合当前已有资料做增量更新。',
+        chapters: targetChapters.map((chapter) => ({
+          title: chapter.title,
+          plotDirective: chapter.plotDirective,
+          content: chapter.plainContent,
+        })),
+        characters: confirmedCharacters,
+        worldEntries: confirmedWorldEntries,
+        events: confirmedEvents,
+        extractedCharacters: extractedMemory.characters,
+        extractedWorldEntries: extractedMemory.worldEntries,
+        extractedEvents: extractedMemory.events,
+        targetEntityType: entityType,
+        maxContentLength: MANUAL_BOOK_MAX_CONTENT_LENGTH,
+      })
 
-      try {
-        if (credential.source === 'mock') {
-          extraction = limitExtractionToEntityType(
-            buildMockExtraction(targetChapters.map((chapter) => chapter.plainContent).join('\n\n')),
-            entityType,
-          )
-          aiTaskService.setExtractionStage(job.id, {
-            stageLabel: '模拟结果',
-            detailText: '当前环境没有启用真实模型，本次只生成了占位抽取结果。',
-          })
-          aiTaskService.appendExtractionPreview(job.id, summarizeExtractionPreview(extraction) || '当前没有可展示的抽取内容。')
-        } else {
-          const messages = buildExtractionMessages({
-            novelTitle: novel.title,
-            novelDescription: novel.description,
-            chapterTitle: '整本增量整理',
-            plotDirective: '请只根据新增或已修改章节，并结合当前已有资料做增量更新。',
-            chapters: targetChapters.map((chapter) => ({
-              title: chapter.title,
-              plotDirective: chapter.plotDirective,
-              content: chapter.plainContent,
-            })),
-            characters: confirmedCharacters,
-            worldEntries: confirmedWorldEntries,
-            events: confirmedEvents,
-            extractedCharacters: extractedMemory.characters,
-            extractedWorldEntries: extractedMemory.worldEntries,
-            extractedEvents: extractedMemory.events,
-            targetEntityType: entityType,
-            maxContentLength: MANUAL_BOOK_MAX_CONTENT_LENGTH,
-          })
-          const estimatedInputTokens = messages.reduce((sum, message) => sum + estimateTokens(message.content), 0)
-          extractionQuota = await usageService.assertWithinDailyLimit({
-            userId: novel.user_id,
-            actionType: 'extraction',
-            estimatedInputTokens,
-            requestedMaxTokens: MANUAL_BOOK_MAX_OUTPUT_TOKENS[entityType],
-          })
-          aiTaskService.setExtractionStage(job.id, {
-            stageLabel: '调用模型中',
-            detailText: 'AI 正在根据整本新增章节和已有资料整理本次抽取结果。',
-          })
-          const result = await requestExtractionFromModel({
-            apiBase: credential.apiBase,
-            apiKey: credential.apiKey,
-            model: credential.model,
-            messages,
-            maxTokens: Math.min(MANUAL_BOOK_INITIAL_OUTPUT_TOKENS[entityType], extractionQuota.allowedOutputTokens),
-            maxTokensCeiling: extractionQuota.allowedOutputTokens,
-            onText(text) {
-              aiTaskService.appendExtractionPreview(job.id, text)
-            },
-            onRetry(detailText) {
-              aiTaskService.setExtractionStage(job.id, {
-                stageLabel: '继续整理中',
-                detailText,
-              })
-            },
-          })
-          extraction = limitExtractionToEntityType(result.extraction, entityType)
-          if (!aiTaskService.getTask(job.id)?.previewText.trim()) {
-            aiTaskService.appendExtractionPreview(job.id, result.rawText)
-          }
-          usage = {
-            ...usage,
-            inputTokens: result.usage.inputTokens,
-            outputTokens: result.usage.outputTokens,
-            totalTokens: result.usage.totalTokens,
-          }
-        }
-
-        usage.durationMs = Math.round(performance.now() - extractionStartedAt)
-        aiTaskService.setExtractionStage(job.id, {
-          stageLabel: '整理结果中',
-          detailText: '正在去重、匹配旧资料，并生成本次待确认的更新内容。',
-        })
-
-        const { changesCreated, changesSkipped, changesAccepted } = await persistExtractionPayloadChanges({
-          novelId: novel.id,
+      const { extraction, usage, changesCreated, changesSkipped, changesAccepted } =
+        await executeExtractionPipeline({
+          novel: { id: novel.id, user_id: novel.user_id },
+          credential,
+          messages,
+          maxOutputTokens: MANUAL_BOOK_INITIAL_OUTPUT_TOKENS[entityType],
+          maxOutputTokensCeiling: MANUAL_BOOK_MAX_OUTPUT_TOKENS[entityType],
           sourceChapter: null,
-          jobId: job.id,
           triggerType: 'manual',
-          extraction,
-          allWorldEntries,
-          allCharacters,
-          allEvents,
-          pendingChanges,
+          entityType,
+          mockContent: targetChapters.map((chapter) => chapter.plainContent).join('\n\n'),
+          jobId: job.id,
+          chapterId: representativeChapter.id,
+          callingModelDetail: 'AI 正在根据整本新增章节和已有资料整理本次抽取结果。',
+          organizingDetail: '正在去重、匹配旧资料，并生成本次待确认的更新内容。',
         })
 
-        if (usage.totalTokens > 0) {
-          await platformKeyService.markUsage(credential.platformKeyId, usage.totalTokens)
-          await usageService.log({
-            userId: novel.user_id,
-            novelId: novel.id,
-            chapterId: representativeChapter.id,
-            actionType: 'extraction',
-            model: usage.model,
-            inputTokens: usage.inputTokens,
-            outputTokens: usage.outputTokens,
-            totalTokens: usage.totalTokens,
-            apiKeySource: usage.apiKeySource,
-            platformKeyId: usage.platformKeyId,
-            durationMs: usage.durationMs,
-          })
-        }
-        if (extractionQuota) {
-          await usageService.releaseQuotaLock(extractionQuota._lockKey)
-        }
-
-        await updateExtractionJob(job.id, {
+      await updateExtractionJob(job.id, {
           status: 'completed',
           result: {
             characters: extraction.characters,
@@ -1455,15 +1410,6 @@ export const extractionService = {
           acceptedChanges: acceptedChanges.length,
           items: mapChangesToManualItems(visibleChanges, chapterTitleMap, jobChapterMap),
         }
-      } catch (error) {
-        if (credential.platformKeyId && shouldMarkExtractionCredentialAsError(error)) {
-          await platformKeyService.markError(
-            credential.platformKeyId,
-            error instanceof Error ? error.message : '抽取模型调用失败',
-          )
-        }
-        throw error
-      }
     } catch (error) {
       await updateExtractionJob(job.id, {
         status: 'failed',

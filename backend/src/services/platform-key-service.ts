@@ -1,4 +1,5 @@
 import { appConfig } from '../config/env.js'
+import { getDb } from '../database/knex.js'
 import { findUserById } from '../models/auth-model.js'
 import {
   findPlatformApiKeyById,
@@ -88,18 +89,22 @@ export const platformKeyService = {
       return
     }
 
-    const key = await findPlatformApiKeyById(platformKeyId)
-    if (!key) {
+    // Atomic SQL increment — single DB round-trip, no read-modify-write race
+    const [updated] = await getDb()<Record<string, unknown>>('platform_apikeys')
+      .where({ id: platformKeyId })
+      .update({
+        daily_calls: getDb().raw('daily_calls + 1'),
+        daily_tokens: getDb().raw('daily_tokens + ?', [totalTokens]),
+        total_tokens: getDb().raw('total_tokens + ?', [totalTokens]),
+        last_error: null,
+        status: 'active',
+        updated_at: getDb().fn.now(),
+      })
+      .returning('*')
+
+    if (!updated) {
       return
     }
-
-    await updatePlatformApiKey(platformKeyId, {
-      daily_calls: key.daily_calls + 1,
-      daily_tokens: key.daily_tokens + totalTokens,
-      total_tokens: key.total_tokens + totalTokens,
-      last_error: null,
-      status: 'active',
-    })
   },
 
   async markError(platformKeyId: string | null, message: string) {
