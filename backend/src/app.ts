@@ -33,7 +33,7 @@ async function checkAuthRate(ip: string) {
   return result
 }
 
-export async function buildApp() {
+export async function createApp() {
   const app = Fastify({
     logger: true,
   })
