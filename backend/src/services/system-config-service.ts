@@ -3,15 +3,6 @@ import { findSystemConfigByKey, listSystemConfigs, upsertSystemConfig } from '..
 import { toSystemConfigDto } from '../models/mappers.js'
 import type { SystemConfigValue } from '../types/domain.js'
 
-const CACHE_TTL_MS = 5_000
-
-interface CacheEntry<T> {
-  value: T
-  until: number
-}
-
-const cache = new Map<string, CacheEntry<unknown>>()
-
 export const systemConfigService = {
   async list() {
     const rows = await listSystemConfigs()
@@ -19,15 +10,8 @@ export const systemConfigService = {
   },
 
   async getValue<T extends SystemConfigValue>(key: string, fallback: T): Promise<T> {
-    const cached = cache.get(key) as CacheEntry<T> | undefined
-    if (cached && cached.until > Date.now()) {
-      return cached.value
-    }
-
     const row = await findSystemConfigByKey(key)
-    const value = (row?.value as T | undefined) ?? fallback
-    cache.set(key, { value, until: Date.now() + CACHE_TTL_MS })
-    return value
+    return (row?.value as T | undefined) ?? fallback
   },
 
   async canRegister() {

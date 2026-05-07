@@ -331,90 +331,6 @@ export const aiProviderService = {
     const currentPlainContent = htmlToPlainText(input.currentContent ?? safeChapter.content)
     const currentRichContent = input.currentContentHtml ?? safeChapter.content
 
-    // Shared prompt context — built once, reused by assemblePrompt and createTavernHelperRuntime
-    const promptContext = {
-      novel: {
-        id: novel.id,
-        userId: novel.user_id,
-        title: novel.title,
-        description: novel.description,
-        styleGuide: novel.style_guide,
-        presetId: novel.preset_id,
-        wordCountTarget: novel.word_count_target,
-        status: novel.status,
-        characterTemplate: novel.character_template,
-        createdAt: novel.created_at.toISOString(),
-        updatedAt: novel.updated_at.toISOString(),
-      },
-      chapter: {
-        id: safeChapter.id,
-        novelId: safeChapter.novel_id,
-        orderIndex: safeChapter.order_index,
-        title: safeChapter.title,
-        content: chapterPlainContent,
-        plotDirective: safeChapter.plot_directive,
-        wordCount: safeChapter.word_count,
-        status: safeChapter.status,
-        generationLog: safeChapter.generation_log,
-        createdAt: safeChapter.created_at.toISOString(),
-        updatedAt: safeChapter.updated_at.toISOString(),
-      },
-      previousChapters,
-      worldEntries: worldEntries.map((item) => ({
-        id: item.id,
-        novelId: item.novel_id,
-        category: item.category,
-        name: item.name,
-        keywords: item.keywords,
-        content: item.content,
-        sourceChapter: item.source_chapter,
-        autoExtracted: item.auto_extracted,
-        confidence: item.confidence,
-        isConfirmed: item.is_confirmed,
-        createdAt: item.created_at.toISOString(),
-        updatedAt: item.updated_at.toISOString(),
-      })),
-      characters: characters.map((item) => ({
-        id: item.id,
-        novelId: item.novel_id,
-        name: item.name,
-        aliases: item.aliases,
-        description: item.description,
-        personality: item.personality,
-        relationships: item.relationships,
-        arcSummary: item.arc_summary,
-        firstAppear: item.first_appear,
-        lastAppear: item.last_appear,
-        status: item.status,
-        extraProfile: item.extra_profile,
-        fieldLocks: item.field_locks,
-        autoExtracted: item.auto_extracted,
-        isConfirmed: item.is_confirmed,
-        createdAt: item.created_at.toISOString(),
-        updatedAt: item.updated_at.toISOString(),
-      })),
-      events: events.map((item) => ({
-        id: item.id,
-        novelId: item.novel_id,
-        title: item.title,
-        keywords: item.keywords,
-        summary: item.summary,
-        sourceChapter: item.source_chapter,
-        autoExtracted: item.auto_extracted,
-        confidence: item.confidence,
-        isConfirmed: item.is_confirmed,
-        createdAt: item.created_at.toISOString(),
-        updatedAt: item.updated_at.toISOString(),
-      })),
-      preset: presetDto,
-      currentContent: currentPlainContent,
-      selection: input.selection,
-      wordTarget: input.wordTarget,
-      authorName,
-      userMessage: input.userMessage,
-      action: input.action,
-    }
-
     // For novel-level chat (full/range), build simple direct prompt instead of preset-based assembler
     let prompt: ReturnType<typeof assemblePrompt>
     if (isNovelChat) {
@@ -435,26 +351,181 @@ export const aiProviderService = {
           { role: 'user' as const, content: `关注范围：第 ${rangeStart} — ${rangeEnd} 章，共 ${rangeChapters.length} 章。\n章节目录：\n${chaptersContext}\n\n我的问题：${input.userMessage ?? ''}` },
         ],
         modelParams: { temperature: 0.7, maxTokens: 2048 },
-        preset: {
-          regexScripts: [],
-          promptOrderEntries: [],
-          promptMap: {},
-          promptOrder: [],
-          modelParams: {},
-          lingjingContext: { sources: [] },
-        },
+        preset: { regexScripts: [], promptOrderEntries: [], promptMap: {}, promptOrder: [], modelParams: {}, lingjingContext: { sources: [] } } as any,
       }
     } else {
       prompt = assemblePrompt({
-        context: promptContext,
+      context: {
+        novel: {
+          id: novel.id,
+          userId: novel.user_id,
+          title: novel.title,
+          description: novel.description,
+          styleGuide: novel.style_guide,
+          presetId: novel.preset_id,
+          wordCountTarget: novel.word_count_target,
+          status: novel.status,
+          characterTemplate: novel.character_template,
+          createdAt: novel.created_at.toISOString(),
+          updatedAt: novel.updated_at.toISOString(),
+        },
+        chapter: {
+          id: safeChapter.id,
+          novelId: safeChapter.novel_id,
+          orderIndex: safeChapter.order_index,
+          title: safeChapter.title,
+          content: chapterPlainContent,
+          plotDirective: safeChapter.plot_directive,
+          wordCount: safeChapter.word_count,
+          status: safeChapter.status,
+          generationLog: safeChapter.generation_log,
+          createdAt: safeChapter.created_at.toISOString(),
+          updatedAt: safeChapter.updated_at.toISOString(),
+        },
+        previousChapters,
+        worldEntries: worldEntries.map((item) => ({
+          id: item.id,
+          novelId: item.novel_id,
+          category: item.category,
+          name: item.name,
+          keywords: item.keywords,
+          content: item.content,
+          sourceChapter: item.source_chapter,
+          autoExtracted: item.auto_extracted,
+          confidence: item.confidence,
+          isConfirmed: item.is_confirmed,
+          createdAt: item.created_at.toISOString(),
+          updatedAt: item.updated_at.toISOString(),
+        })),
+        characters: characters.map((item) => ({
+          id: item.id,
+          novelId: item.novel_id,
+          name: item.name,
+          aliases: item.aliases,
+          description: item.description,
+          personality: item.personality,
+          relationships: item.relationships,
+          arcSummary: item.arc_summary,
+          firstAppear: item.first_appear,
+          lastAppear: item.last_appear,
+          status: item.status,
+          extraProfile: item.extra_profile,
+          fieldLocks: item.field_locks,
+          autoExtracted: item.auto_extracted,
+          isConfirmed: item.is_confirmed,
+          createdAt: item.created_at.toISOString(),
+          updatedAt: item.updated_at.toISOString(),
+        })),
+        events: events.map((item) => ({
+          id: item.id,
+          novelId: item.novel_id,
+          title: item.title,
+          keywords: item.keywords,
+          summary: item.summary,
+          sourceChapter: item.source_chapter,
+          autoExtracted: item.auto_extracted,
+          confidence: item.confidence,
+          isConfirmed: item.is_confirmed,
+          createdAt: item.created_at.toISOString(),
+          updatedAt: item.updated_at.toISOString(),
+        })),
         preset: presetDto,
-        action: input.action,
+        currentContent: currentPlainContent,
+        selection: input.selection,
+        wordTarget: input.wordTarget,
+        authorName,
         userMessage: input.userMessage,
-      })
+        action: input.action,
+      },
+      preset: presetDto,
+      action: input.action,
+      userMessage: input.userMessage,
+    })
     }
     const helperRuntime = createTavernHelperRuntime({
       preset: prompt.preset,
-      promptContext,
+      promptContext: {
+        novel: {
+          id: novel.id,
+          userId: novel.user_id,
+          title: novel.title,
+          description: novel.description,
+          styleGuide: novel.style_guide,
+          presetId: novel.preset_id,
+          wordCountTarget: novel.word_count_target,
+          status: novel.status,
+          characterTemplate: novel.character_template,
+          createdAt: novel.created_at.toISOString(),
+          updatedAt: novel.updated_at.toISOString(),
+        },
+        chapter: {
+          id: safeChapter.id,
+          novelId: safeChapter.novel_id,
+          orderIndex: safeChapter.order_index,
+          title: safeChapter.title,
+          content: chapterPlainContent,
+          plotDirective: safeChapter.plot_directive,
+          wordCount: safeChapter.word_count,
+          status: safeChapter.status,
+          generationLog: safeChapter.generation_log,
+          createdAt: safeChapter.created_at.toISOString(),
+          updatedAt: safeChapter.updated_at.toISOString(),
+        },
+        previousChapters,
+        worldEntries: worldEntries.map((item) => ({
+          id: item.id,
+          novelId: item.novel_id,
+          category: item.category,
+          name: item.name,
+          keywords: item.keywords,
+          content: item.content,
+          sourceChapter: item.source_chapter,
+          autoExtracted: item.auto_extracted,
+          confidence: item.confidence,
+          isConfirmed: item.is_confirmed,
+          createdAt: item.created_at.toISOString(),
+          updatedAt: item.updated_at.toISOString(),
+        })),
+        characters: characters.map((item) => ({
+          id: item.id,
+          novelId: item.novel_id,
+          name: item.name,
+          aliases: item.aliases,
+          description: item.description,
+          personality: item.personality,
+          relationships: item.relationships,
+          arcSummary: item.arc_summary,
+          firstAppear: item.first_appear,
+          lastAppear: item.last_appear,
+          status: item.status,
+          extraProfile: item.extra_profile,
+          fieldLocks: item.field_locks,
+          autoExtracted: item.auto_extracted,
+          isConfirmed: item.is_confirmed,
+          createdAt: item.created_at.toISOString(),
+          updatedAt: item.updated_at.toISOString(),
+        })),
+        events: events.map((item) => ({
+          id: item.id,
+          novelId: item.novel_id,
+          title: item.title,
+          keywords: item.keywords,
+          summary: item.summary,
+          sourceChapter: item.source_chapter,
+          autoExtracted: item.auto_extracted,
+          confidence: item.confidence,
+          isConfirmed: item.is_confirmed,
+          createdAt: item.created_at.toISOString(),
+          updatedAt: item.updated_at.toISOString(),
+        })),
+        preset: presetDto,
+        currentContent: currentPlainContent,
+        selection: input.selection,
+        wordTarget: input.wordTarget,
+        authorName,
+        userMessage: input.userMessage,
+        action: input.action,
+      },
       action: input.action,
     })
     await helperRuntime.emit(helperRuntime.tavernEventTypes.OAI_PRESET_CHANGED_AFTER)
@@ -489,7 +560,6 @@ export const aiProviderService = {
       estimatedInputTokens,
       requestedMaxTokens: Number(prompt.modelParams.maxTokens ?? 2048),
     })
-    try {
     const boundedModelParams: Record<string, unknown> = {
       ...prompt.modelParams,
       maxTokens: quota.allowedOutputTokens,
@@ -594,20 +664,26 @@ export const aiProviderService = {
         }
       }
     } catch (error) {
+      await usageService.releaseQuotaLock(quota._lockKey)
       if (credential.platformKeyId && shouldMarkCredentialAsError(error)) {
         await platformKeyService.markError(
           credential.platformKeyId,
           error instanceof Error ? error.message : '模型调用失败',
         )
       }
+      helperRuntime.destroy()
       throw error
     }
 
     if (signal.aborted) {
+      await usageService.releaseQuotaLock(quota._lockKey)
+      helperRuntime.destroy()
       throw new AppError('客户端已断开连接', 499, 'CLIENT_ABORTED')
     }
 
     if (!outputText.trim()) {
+      await usageService.releaseQuotaLock(quota._lockKey)
+      helperRuntime.destroy()
       throw new AppError('模型返回空正文，已中止保存', 502, 'EMPTY_MODEL_OUTPUT')
     }
 
@@ -681,6 +757,7 @@ export const aiProviderService = {
       platformKeyId: usage.platformKeyId,
       durationMs: usage.durationMs,
     })
+    await usageService.releaseQuotaLock(quota._lockKey)
 
     const baseOrder = await getNextMessageOrder(safeChapter.id)
     await createChapterMessage({
@@ -705,9 +782,6 @@ export const aiProviderService = {
       usage,
       helperDiagnostics,
     })
-    } finally {
-      await usageService.releaseQuotaLock(quota._lockKey)
-      helperRuntime.destroy()
-    }
+    helperRuntime.destroy()
   },
 }
