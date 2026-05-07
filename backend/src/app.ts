@@ -72,7 +72,7 @@ export async function buildApp() {
     // Stricter limit for auth login/register (5 req/min per IP)
     const isAuthStrict = request.url === '/api/auth/login' || request.url === '/api/auth/register'
     const rate = isAuthStrict
-      ? checkAuthRate(request.ip)
+      ? await checkAuthRate(request.ip)
       : await rateLimitService.check(`${request.method}:${identity}`)
 
     reply.header('X-RateLimit-Limit', String(rate.limit))

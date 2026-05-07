@@ -465,7 +465,7 @@ async function expireStaleActiveExtractionJobs<
     }
 
     const updatedAt = row.updated_at instanceof Date ? row.updated_at.getTime() : Date.parse(String(row.updated_at))
-    const hasLiveTask = Boolean(aiTaskService.getTask(row.id))
+    const hasLiveTask = Boolean(await aiTaskService.getTask(row.id))
     const isStale = !hasLiveTask && Number.isFinite(updatedAt) && Date.now() - updatedAt > STALE_ACTIVE_EXTRACTION_JOB_MS
 
     if (!isStale) {
@@ -1010,7 +1010,7 @@ async function executeExtractionPipeline(input: {
       extraction = input.entityType
         ? limitExtractionToEntityType(result.extraction, input.entityType)
         : result.extraction
-      if (!aiTaskService.getTask(input.jobId)?.previewText.trim()) {
+      if (!(await aiTaskService.getTask(input.jobId))?.previewText.trim()) {
         aiTaskService.appendExtractionPreview(input.jobId, result.rawText)
       }
       usage = {
@@ -1036,39 +1036,42 @@ async function executeExtractionPipeline(input: {
     detailText: input.organizingDetail,
   })
 
-  const { changesCreated, changesSkipped, changesAccepted } = await persistExtractionPayloadChanges({
-    novelId: input.novel.id,
-    sourceChapter: input.sourceChapter,
-    jobId: input.jobId,
-    triggerType: input.triggerType,
-    extraction,
-    allWorldEntries,
-    allCharacters,
-    allEvents,
-    pendingChanges,
-  })
-
-  if (usage.totalTokens > 0) {
-    await platformKeyService.markUsage(input.credential.platformKeyId, usage.totalTokens)
-    await usageService.log({
-      userId: input.novel.user_id,
+  try {
+    const { changesCreated, changesSkipped, changesAccepted } = await persistExtractionPayloadChanges({
       novelId: input.novel.id,
-      chapterId: input.chapterId,
-      actionType: 'extraction',
-      model: usage.model,
-      inputTokens: usage.inputTokens,
-      outputTokens: usage.outputTokens,
-      totalTokens: usage.totalTokens,
-      apiKeySource: usage.apiKeySource,
-      platformKeyId: usage.platformKeyId,
-      durationMs: usage.durationMs,
+      sourceChapter: input.sourceChapter,
+      jobId: input.jobId,
+      triggerType: input.triggerType,
+      extraction,
+      allWorldEntries,
+      allCharacters,
+      allEvents,
+      pendingChanges,
     })
-  }
-  if (extractionQuota) {
-    await usageService.releaseQuotaLock(extractionQuota._lockKey)
-  }
 
-  return { extraction, usage, changesCreated, changesSkipped, changesAccepted }
+    if (usage.totalTokens > 0) {
+      await platformKeyService.markUsage(input.credential.platformKeyId, usage.totalTokens)
+      await usageService.log({
+        userId: input.novel.user_id,
+        novelId: input.novel.id,
+        chapterId: input.chapterId,
+        actionType: 'extraction',
+        model: usage.model,
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        totalTokens: usage.totalTokens,
+        apiKeySource: usage.apiKeySource,
+        platformKeyId: usage.platformKeyId,
+        durationMs: usage.durationMs,
+      })
+    }
+
+    return { extraction, usage, changesCreated, changesSkipped, changesAccepted }
+  } finally {
+    if (extractionQuota) {
+      await usageService.releaseQuotaLock(extractionQuota._lockKey)
+    }
+  }
 }
 
 async function processExtractionJob(jobId: string) {

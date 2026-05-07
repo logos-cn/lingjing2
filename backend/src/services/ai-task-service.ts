@@ -276,7 +276,7 @@ export const aiTaskService = {
       .map(({ userId: _userId, ...task }) => task)
   },
 
-  getTask(taskId: string) {
+  async getTask(taskId: string) {
     cleanupExpiredTasks()
     let task = taskMap.get(taskId)
     if (task) {
@@ -285,11 +285,10 @@ export const aiTaskService = {
     }
 
     // Try Redis fallback — tasks survive PM2 restarts
-    return loadTaskFromRedis(taskId).then((redisTask) => {
-      if (!redisTask) return null
-      taskMap.set(taskId, redisTask)
-      const { userId: _userId, ...rest } = redisTask
-      return rest
-    })
+    const redisTask = await loadTaskFromRedis(taskId)
+    if (!redisTask) return null
+    taskMap.set(taskId, redisTask)
+    const { userId: _userId, ...rest } = redisTask
+    return rest
   },
 }
